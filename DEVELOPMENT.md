@@ -19,7 +19,10 @@ Flit follows the same layout and UI as Dash, with a one-button game in place of 
 - `assets/js/components` also holds the shared UI used by Dash too: `account.js`, `ui.js`, `avatar.js`, `listtools.js`, `gift.js`, `preview.js` (draws a player's bird) and `version.js`.
 - `assets/js/core/cosmetics.js` and `worlds.js` list every shop item and price (the server reads the same files). `components/hats.js` draws the hats.
 - `api/game.js` is the Vercel serverless function behind the shop, leaderboard and quests. `server/` holds its social (friends, gifts, profiles), polls and announcements modules.
-- `scripts/` and `.github/workflows/` hold the release automation, and `version.json` holds the current version.
+- `settings/index.html` is the settings page (sound, blur and controls). `core/controls.js` stores the key and gamepad bindings and `components/controls-ui.js` is the editor.
+- `core/dom.js` has the safe DOM helpers used instead of `innerHTML`, and `core/scrolltabs.js` makes tab selectors scroll sideways when they do not fit.
+- `sw.js` and `core/pwa.js` make the game installable and playable offline. After changing any shipped file run `npm run build:sw` to refresh the precache list.
+- `tests/` holds the Node tests (`npm test`). `scripts/` and `.github/workflows/` hold the release automation, and `version.json` holds the current version.
 
 ## Tuning
 
@@ -76,3 +79,13 @@ Releases are automatic. Every push to `main` runs `.github/workflows/release.yml
 Add `[skip release]` to a commit message to stop a push from releasing. If a release commit is undone, amended or force pushed, the next push moves the existing tag to the new commit and updates its release instead of making another version. The workflow can also be run by hand from the Actions tab, and `dry-run` only prints the next version and notes.
 
 The first release will be `v0.1.0`, so `version.json` starts there.
+
+## Controls, settings and offline
+
+The settings page and the speaker menu edit the same settings. Keys and gamepad buttons for flap and pause can be remapped and are stored as `flit:controls`. In menus a gamepad's D-pad moves focus, A selects and B goes back.
+
+The service worker precaches every shipped file, serves pages network first and assets cache first, and never touches `/api/`. When a new version is waiting, a small notice offers to reload. `npm run check:sw` fails if the precache list is stale and runs in the test workflow.
+
+## Removing release announcements
+
+The release workflow has `remove-announcements-dry-run` and `remove-announcements` modes that delete release announcements above a given version, for cleaning up after a bad backfill.
