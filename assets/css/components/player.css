@@ -50,8 +50,8 @@
 }
 
 .player-badge.accent {
-  background: var(--accent);
-  color: #ffffff;
+  background: var(--accent-fill);
+  color: var(--on-accent);
 }
 
 .player-badge.star {
@@ -269,7 +269,7 @@ button.setting-row {
 }
 
 .setting-row[aria-checked="true"] .setting-switch {
-  background: var(--accent);
+  background: var(--accent-fill);
 }
 
 .setting-row[aria-checked="true"] .setting-switch::after {

@@ -354,7 +354,6 @@
 .friend-row.link:hover,
 .friend-row.link:focus-visible {
   border-color: var(--accent);
-  outline: none;
 }
 
 .friend-actions .round-button.star.on {

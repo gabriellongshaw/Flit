@@ -205,15 +205,15 @@
 }
 
 .rank-row.top-1 .rank-pos {
-  color: #d97706;
+  color: var(--rank-1);
 }
 
 .rank-row.top-2 .rank-pos {
-  color: #8393a7;
+  color: var(--rank-2);
 }
 
 .rank-row.top-3 .rank-pos {
-  color: #b45309;
+  color: var(--rank-3);
 }
 
 .rank-avatar {
@@ -288,7 +288,6 @@
 .rank-row.link:hover,
 .rank-row.link:focus-visible {
   border-color: var(--accent);
-  outline: none;
 }
 
 .board-page .mode-switch {

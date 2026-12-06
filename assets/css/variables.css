@@ -4,14 +4,17 @@
   --secondary-bg: #ffeadb;
   --card-bg: #ffffff;
   --text: #2a1410;
-  --meta-text: rgba(42, 20, 16, 0.55);
+  --meta-text: rgba(42, 20, 16, 0.7);
   --border: #f7dcc7;
   --header-color: #2a1410;
   --accent: #f97316;
   --accent-strong: #c2410c;
+  --accent-fill: #c2410c;
+  --on-accent: #ffffff;
+  --focus-ring: #c2410c;
   --accent-soft: #fb923c;
-  --button-bg: #ee6a1f;
-  --button-bg-hover: #d9560f;
+  --button-bg: #c2410c;
+  --button-bg-hover: #9a3412;
   --button-text: #ffffff;
   --button-secondary-bg: #ffe6d2;
   --button-secondary-bg-hover: #ffd5b8;
@@ -34,6 +37,12 @@
   --coin-dark: #d97706;
   --sky-text: var(--text);
   --sky-meta: var(--meta-text);
+  --rank-1: #a15c07;
+  --rank-2: #536274;
+  --rank-3: #9a3412;
+  --tag-event: #a85a0b;
+  --tag-fix: #2b7a52;
+  --tag-news: #2f63b8;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -48,8 +57,18 @@
     --accent: #fb923c;
     --accent-strong: #f97316;
     --accent-soft: #fdba74;
-    --button-bg: #f2682a;
+    --accent-fill: #f97316;
+    --on-accent: #2a1410;
+    --focus-ring: #fdba74;
+    --rank-1: #fbbf24;
+    --rank-2: #a9b6c6;
+    --rank-3: #e08a4a;
+    --tag-event: #e8a35a;
+    --tag-fix: #5fc08f;
+    --tag-news: #7fa8ea;
+    --button-bg: #f97316;
     --button-bg-hover: #fb923c;
+    --button-text: #2a1410;
     --button-secondary-bg: #3a2029;
     --button-secondary-bg-hover: #4a2a35;
     --button-secondary-text: #ffeadb;
@@ -73,5 +92,5 @@
 
 [data-sky="light"] {
   --sky-text: #2a1410;
-  --sky-meta: rgba(42, 20, 16, 0.62);
+  --sky-meta: rgba(42, 20, 16, 0.78);
 }
