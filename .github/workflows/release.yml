@@ -19,6 +19,20 @@ on:
           - backfill
           - announce
           - refresh
+          - remove-announcements-dry-run
+          - remove-announcements
+      bump:
+        description: For the release mode, force the size of the version bump (auto follows the commits)
+        type: choice
+        default: auto
+        options:
+          - auto
+          - major
+          - minor
+          - patch
+      above:
+        description: For the remove-announcements modes, delete release announcements for versions above this one
+        default: 0.4.0
       count:
         description: How many of the latest releases to announce or refresh (a number, or all)
         default: all
@@ -49,13 +63,17 @@ jobs:
           RELEASE_SECRET: ${{ secrets.RELEASE_SECRET }}
           MODE: ${{ inputs.mode }}
           COUNT: ${{ inputs.count }}
+          ABOVE: ${{ inputs.above }}
+          BUMP: ${{ inputs.bump }}
         run: |
           case "$MODE" in
             backfill) node scripts/release.mjs --backfill ;;
             refresh) node scripts/release.mjs --backfill --refresh && node scripts/release.mjs --announce --refresh --count="$COUNT" ;;
             announce) node scripts/release.mjs --announce --count="$COUNT" ;;
             dry-run) node scripts/release.mjs --dry ;;
-            *) node scripts/release.mjs ;;
+            remove-announcements-dry-run) node scripts/remove-announcements.mjs --above="$ABOVE" ;;
+            remove-announcements) node scripts/remove-announcements.mjs --above="$ABOVE" --yes ;;
+            *) node scripts/release.mjs ${BUMP:+--bump=$BUMP} ;;
           esac
       - name: Publish version
         if: inputs.mode == '' || inputs.mode == 'release'

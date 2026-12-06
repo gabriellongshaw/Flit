@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { SEMVER, parseCommit, bumpFor, newest, nextVersion, headline, playerNotes, playerTitle, notesFor as buildNotes } from './release-lib.mjs';
 
 const repo = process.env.GITHUB_REPOSITORY;
 const token = process.env.GITHUB_TOKEN;
@@ -9,16 +10,24 @@ const dry = process.argv.includes('--dry');
 const backfill = process.argv.includes('--backfill');
 const announceMode = process.argv.includes('--announce');
 const refresh = process.argv.includes('--refresh');
+const bumpArg = process.argv.find(arg => arg.startsWith('--bump='));
+const bumpOverride = bumpArg ? bumpArg.slice(7).trim().toLowerCase() : '';
+if (bumpOverride && !['auto', 'major', 'minor', 'patch'].includes(bumpOverride)) {
+  console.error(`--bump must be auto, major, minor or patch, not "${bumpOverride}"`);
+  process.exit(1);
+}
 const countArg = process.argv.find(arg => arg.startsWith('--count='));
 const countValue = countArg ? countArg.slice(8).trim().toLowerCase() : 'all';
 const count = countValue === 'all' || countValue === '' ? Infinity : Math.max(1, Number(countValue) || 1);
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim();
 
-const SEMVER = /^v(\d+)\.(\d+)\.(\d+)$/;
-const SUBJECT = /^(\w+)(?:\(([^)]*)\))?(!)?:\s*(.+)$/;
-
 const titles = JSON.parse(readFileSync(new URL('./release-titles.json', import.meta.url), 'utf8'));
+const written = JSON.parse(readFileSync(new URL('./player-notes.json', import.meta.url), 'utf8'));
+const announcementFor = (tag, commits) => ({
+  title: playerTitle(tag, commits, written[tag], titles[tag]),
+  body: playerNotes(commits, written[tag])
+});
 
 const isAncestor = (tag, ref) => {
   try {
@@ -44,69 +53,11 @@ function commitsBetween(from, to) {
     .filter(Boolean)
     .map(entry => {
       const [sha, subject, body = ''] = entry.split('\x1f');
-      const match = SUBJECT.exec(subject);
-      return {
-        sha,
-        subject,
-        type: match ? match[1] : 'other',
-        scope: match && match[2] ? match[2] : '',
-        text: match ? match[4] : subject,
-        breaking: !!(match && match[3]) || /^BREAKING[ -]CHANGE:/m.test(body)
-      };
+      return parseCommit(sha, subject, body);
     });
 }
 
-function bumpFor(list) {
-  if (list.some(c => c.breaking)) return 'major';
-  if (list.some(c => c.type === 'feat')) return 'minor';
-  if (list.some(c => c.type === 'fix' || c.type === 'perf')) return 'patch';
-  return null;
-}
-
-function nextVersion(last, bump) {
-  const [major, minor, patch] = last ? SEMVER.exec(last).slice(1).map(Number) : [0, 0, 0];
-  if (bump === 'major') return `v${major + 1}.0.0`;
-  if (bump === 'minor') return `v${major}.${minor + 1}.0`;
-  return `v${major}.${minor}.${patch + 1}`;
-}
-
-const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
-
-const line = c => `- ${c.scope ? `**${c.scope}:** ` : ''}${c.text} (${c.sha.slice(0, 7)})`;
-
-function notesFor(list, from, to, date) {
-  const groups = [
-    ['Breaking changes', list.filter(c => c.breaking)],
-    ['Features', list.filter(c => c.type === 'feat')],
-    ['Fixes', list.filter(c => c.type === 'fix' || c.type === 'perf')],
-    ['Maintenance', list.filter(c => ['refactor', 'style', 'chore', 'docs', 'build', 'ci', 'test', 'revert'].includes(c.type))]
-  ];
-  const parts = [`**Released:** ${date}`];
-  groups.filter(([, items]) => items.length).forEach(([name, items]) => parts.push(`## ${name}\n\n${items.map(line).join('\n')}`));
-  if (from) parts.push(`**Full changelog:** https://github.com/${repo}/compare/${from}...${to}`);
-  return parts.join('\n\n');
-}
-
-function clip(text, max) {
-  if (text.length <= max) return text;
-  const cut = text.slice(0, max - 1);
-  const space = cut.lastIndexOf(' ');
-  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:.-]+$/, '')}\u2026`;
-}
-
-function headline(version, list, fallback) {
-  const lead = fallback || (list.find(c => c.type === 'feat') || list.find(c => c.type === 'fix') || list[0] || {}).text;
-  return lead ? clip(`Flit ${version.slice(1)}: ${capital(lead)}`, 120) : `Flit ${version.slice(1)}`;
-}
-
-function summary(list) {
-  const feats = list.filter(c => c.type === 'feat').map(c => `New: ${capital(c.text)}`);
-  const fixes = list.filter(c => c.type === 'fix' || c.type === 'perf').map(c => `Fixed: ${capital(c.text)}`);
-  const lines = [...feats.slice(0, 8), ...fixes.slice(0, 8)];
-  const extra = feats.length + fixes.length - lines.length;
-  if (extra > 0) lines.push(`And ${extra} more`);
-  return lines.join('\n').slice(0, 1500);
-}
+const notesFor = (list, from, to, date) => buildNotes(list, from, to, date, repo);
 
 async function github(path, options = {}) {
   const res = await fetch(`https://api.github.com/repos/${repo}${path}`, {
@@ -143,6 +94,17 @@ async function announce(version, title, body, at, update) {
 
 const writeVersion = version => writeFileSync(new URL('../version.json', import.meta.url), `${JSON.stringify({ version: version.slice(1) }, null, 2)}\n`);
 
+function baseTag(head, reachable) {
+  try {
+    const near = git('describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*', head);
+    if (SEMVER.test(near)) {
+      const same = git('tag', '--points-at', near + '^{commit}').split('\n').filter(tag => SEMVER.test(tag));
+      return newest(same.length ? same : [near]);
+    }
+  } catch {}
+  return newest(reachable);
+}
+
 async function releaseNext() {
   const head = git('rev-parse', 'HEAD');
   if (/\[skip release\]/i.test(git('log', '-1', '--format=%B', head))) {
@@ -155,16 +117,20 @@ async function releaseNext() {
   }
   const all = tags();
   const reachable = all.filter(tag => isAncestor(tag, head));
-  const last = reachable[reachable.length - 1] || null;
+  const last = baseTag(head, reachable);
   const stale = all.filter(tag => !reachable.includes(tag) && all.indexOf(tag) > (last ? all.indexOf(last) : -1));
   const commits = commitsBetween(last, head);
-  const bump = bumpFor(commits);
+  const bump = bumpFor(commits, bumpOverride === 'auto' ? null : bumpOverride);
   if (!bump) {
     console.log(`no release-worthy commits since ${last || 'the start'}`);
     return;
   }
   const version = nextVersion(last, bump);
   const replaced = stale.includes(version);
+  if (!replaced && all.includes(version)) {
+    console.error(`${version} already exists on another commit that is part of this branch. Delete that tag, or release with a different bump.`);
+    process.exit(1);
+  }
   const title = headline(version, commits);
   const notes = notesFor(commits, last, version, dateOf(head));
   console.log(`${last || 'none'} -> ${version} (${bump})${replaced ? ' replacing the earlier tag of the same name' : ''}`);
@@ -190,7 +156,8 @@ async function releaseNext() {
     console.log(`released ${version}`);
     writeVersion(version);
   }
-  await announce(version, title, summary(commits), commitTime(head), replaced);
+  const note = announcementFor(version, commits);
+  await announce(version, note.title, note.body, commitTime(head), replaced);
 }
 
 function orderedTimes(list) {
@@ -208,10 +175,9 @@ async function announceRecent() {
     const index = list.indexOf(tag);
     const prev = index ? list[index - 1] : null;
     const commits = commitsBetween(prev, tag);
-    const title = titles[tag] ? `Flit ${tag.slice(1)}: ${titles[tag]}` : headline(tag, commits);
-    const body = summary(commits);
+    const { title, body } = announcementFor(tag, commits);
     const at = times.get(tag);
-    console.log(`announce ${tag}: ${title}`);
+    console.log(`announce ${tag}: ${title}\n${body}`);
     if (dry) continue;
     await announce(tag, title, body, at, refresh);
   }
