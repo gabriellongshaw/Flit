@@ -12,6 +12,7 @@ import { mountSound } from '../components/sound.js';
 import { openGift } from '../components/gift.js';
 import { button, messageFor, resizePhoto } from '../components/ui.js';
 import { mountVersion } from '../components/version.js';
+import { initGamepadNav } from '../core/controls.js';
 
 const $ = id => document.getElementById(id);
 
@@ -42,6 +43,7 @@ document.addEventListener('DOMContentLoaded', () => {
   detectTouch();
   initGraphics();
   initPageFadeIn();
+  initGamepadNav();
   profile.init();
   initAudio(1);
   mountSound(document.querySelector('.shop-bar-right'), { first: true });
@@ -582,7 +584,7 @@ document.addEventListener('DOMContentLoaded', () => {
     controls = null;
     built = false;
     lookCanvas = null;
-    content.innerHTML = '';
+    content.replaceChildren();
     if (status === 'loading' && !profile.canView && (profile.session.status === 'unavailable' || profile.session.error)) {
       content.appendChild(emptyState('Could not load this profile.', 'Try again', () => window.location.reload()));
       return;

@@ -9,6 +9,8 @@ import { initAudio } from '../core/audio.js';
 import { setCoins, setShown } from '../core/motion.js';
 import { colourFor } from '../components/avatar.js';
 import { mountVersion } from '../components/version.js';
+import { safeImageSrc } from '../core/dom.js';
+import { initGamepadNav } from '../core/controls.js';
 
 const $ = id => document.getElementById(id);
 const CACHE_MS = 30000;
@@ -26,6 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
   detectTouch();
   initGraphics();
   initPageFadeIn();
+  initGamepadNav();
   profile.init();
   initAudio(1);
   mountSound(document.querySelector('.shop-bar-right'), { first: true });
@@ -53,10 +56,10 @@ document.addEventListener('DOMContentLoaded', () => {
       return span;
     };
     let avatar = initial();
-    if (entry.photo) {
+    if (safeImageSrc(entry.photo)) {
       avatar = document.createElement('img');
       avatar.className = 'rank-avatar';
-      avatar.src = entry.photo;
+      avatar.src = safeImageSrc(entry.photo);
       avatar.alt = '';
       avatar.referrerPolicy = 'no-referrer';
       avatar.addEventListener('error', () => avatar.replaceWith(initial()));

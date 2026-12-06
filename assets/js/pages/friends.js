@@ -11,6 +11,8 @@ import { mountSound } from '../components/sound.js';
 import { openGift } from '../components/gift.js';
 import { button, messageFor } from '../components/ui.js';
 import { mountVersion } from '../components/version.js';
+import { setSvg } from '../core/dom.js';
+import { initGamepadNav } from '../core/controls.js';
 
 const $ = id => document.getElementById(id);
 
@@ -36,6 +38,7 @@ document.addEventListener('DOMContentLoaded', () => {
   detectTouch();
   initGraphics();
   initPageFadeIn();
+  initGamepadNav();
   profile.init();
   initAudio(1);
   mountSound(document.querySelector('.shop-bar-right'), { first: true });
@@ -86,7 +89,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function renderMe() {
-    me.innerHTML = '';
+    me.replaceChildren();
     const needsSetup = !profile.state.username;
     setShown(me, needsSetup);
     if (!needsSetup) return;
@@ -137,7 +140,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderInbox() {
     const box = $('inbox');
     const had = box.firstChild;
-    box.innerHTML = '';
+    box.replaceChildren();
     if (!data.gifts.length) return;
     const card = document.createElement('div');
     card.className = 'friend-card gifts';
@@ -177,7 +180,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderRequests() {
     const section = $('requests-section');
     const list = $('requests');
-    list.innerHTML = '';
+    list.replaceChildren();
     const total = data.incoming.length + data.outgoing.length;
     setShown(section, total > 0);
     if (total && !shown.requests) reveal(section);
@@ -201,7 +204,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderFriends() {
     const list = $('friends');
-    list.innerHTML = '';
+    list.replaceChildren();
     $('friend-count').textContent = data.friends.length ? String(data.friends.length) : '';
     if (!data.friends.length) {
       const empty = document.createElement('p');
@@ -217,14 +220,14 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       star.setAttribute('aria-label', person.favourite ? `Unfavourite @${person.username}` : `Favourite @${person.username}`);
       star.setAttribute('aria-pressed', String(!!person.favourite));
-      star.innerHTML = person.favourite ? STAR_ON : STAR;
+      setSvg(star, person.favourite ? STAR_ON : STAR);
       const gift = button('Gift', 'secondary-button small', () => openGift(person));
       const remove = button('', 'round-button', () => {
         if (!confirm(`Remove @${person.username} from your friends?`)) return;
         leave(remove, () => profile.api('removeFriend', { uid: person.uid }), 'Friend removed.');
       });
       remove.setAttribute('aria-label', `Remove @${person.username}`);
-      remove.innerHTML = CROSS;
+      setSvg(remove, CROSS);
       list.appendChild(personRow(person, index, [star, gift, remove], 'friend'));
     });
   }
@@ -288,7 +291,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function renderResults() {
-    resultsBox.innerHTML = '';
+    resultsBox.replaceChildren();
     const active = searched.length >= 2;
     setShown(resultsBox, active);
     if (!active) return;

@@ -1,4 +1,6 @@
-const COLOURS = ['#10b981', '#0891b2', '#6366f1', '#a855f7', '#db2777', '#d97706', '#dc2626', '#65a30d'];
+import { safeImageSrc } from '../core/dom.js';
+
+const COLOURS = ['#047857', '#0e7490', '#4f46e5', '#7e22ce', '#be185d', '#b45309', '#b91c1c', '#4d7c0f'];
 
 export function colourFor(id) {
   let h = 0;
@@ -8,10 +10,10 @@ export function colourFor(id) {
 
 export function makeAvatar(person, size = 'md') {
   const name = person.username || '?';
-  if (person.photo) {
+  if (safeImageSrc(person.photo)) {
     const img = document.createElement('img');
     img.className = `friend-avatar ${size}`;
-    img.src = person.photo;
+    img.src = safeImageSrc(person.photo);
     img.alt = '';
     img.referrerPolicy = 'no-referrer';
     img.addEventListener('error', () => img.replaceWith(makeAvatar({ ...person, photo: null }, size)));

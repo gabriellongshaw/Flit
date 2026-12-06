@@ -8,6 +8,8 @@ import { initGraphics } from '../core/graphics.js';
 import { initAudio, audio } from '../core/audio.js';
 import { mountSound } from '../components/sound.js';
 import { mountVersion } from '../components/version.js';
+import { setIconText } from '../core/dom.js';
+import { initGamepadNav } from '../core/controls.js';
 
 const $ = id => document.getElementById(id);
 
@@ -28,6 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
   detectTouch();
   initGraphics();
   initPageFadeIn();
+  initGamepadNav();
   profile.init();
   initAudio(1);
   mountSound(document.querySelector('.shop-bar-right'), { first: true });
@@ -59,7 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setCoins(wallet, profile.state.coins);
     setShown(note, profile.session.status === 'out');
     renderMeta();
-    list.innerHTML = '';
+    list.replaceChildren();
     questsForScope(q).forEach((quest, index) => {
       const progress = Math.min(progressOf(q, quest), quest.target);
       const claimed = isClaimed(q, quest);
@@ -97,7 +100,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (claimed) {
         const done = document.createElement('span');
         done.className = 'quest-done';
-        done.innerHTML = CHECK + 'Claimed';
+        setIconText(done, CHECK, 'Claimed');
         side.appendChild(done);
       } else if (ready) {
         const btn = document.createElement('button');

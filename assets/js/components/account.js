@@ -1,22 +1,45 @@
 import { profile } from '../core/profile.js';
 import { hideEl, isQuiet, reducedMotion, showEl } from '../core/motion.js';
 import { navigateTo } from '../core/transition.js';
+import { setSvg, setIconText, safeImageSrc } from '../core/dom.js';
 
 let toastEl = null;
 let toastTimer = 0;
 
-export function showToast(text) {
+export function showToast(text, { duration = 3800, action = null, top = false } = {}) {
   if (!text) return;
   if (!toastEl) {
     toastEl = document.createElement('div');
     toastEl.className = 'toast';
+    toastEl.setAttribute('role', 'status');
     document.body.appendChild(toastEl);
   }
-  toastEl.textContent = text;
+  const label = document.createElement('span');
+  label.textContent = text;
+  toastEl.replaceChildren(label);
+  toastEl.classList.toggle('has-action', !!action);
+  toastEl.classList.toggle('top', top);
+  if (action) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'toast-action';
+    button.dataset.silent = '';
+    button.textContent = action.label;
+    button.addEventListener('click', () => {
+      hideToast();
+      action.onClick();
+    });
+    toastEl.appendChild(button);
+  }
   void toastEl.offsetWidth;
   toastEl.classList.add('visible');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 3800);
+  if (Number.isFinite(duration)) toastTimer = setTimeout(hideToast, duration);
+}
+
+export function hideToast() {
+  clearTimeout(toastTimer);
+  if (toastEl) toastEl.classList.remove('visible');
 }
 
 function messageFor(e) {
@@ -51,16 +74,16 @@ export function mountAccount(el, root = '../') {
   const onProfile = /\/profile\/?$/.test(window.location.pathname) && !window.location.search;
 
   function makeAvatar(photo, name) {
-    const avatar = document.createElement(photo ? 'img' : 'span');
+    const avatar = document.createElement(photo && safeImageSrc(photo) ? 'img' : 'span');
     avatar.className = 'account-avatar';
-    if (photo) {
-      avatar.src = photo;
+    if (photo && safeImageSrc(photo)) {
+      avatar.src = safeImageSrc(photo);
       avatar.alt = '';
       avatar.referrerPolicy = 'no-referrer';
     } else if (name) {
       avatar.textContent = name.charAt(0).toUpperCase();
     } else {
-      avatar.innerHTML = USER_ICON;
+      setSvg(avatar, USER_ICON);
     }
     return avatar;
   }
@@ -68,7 +91,8 @@ export function mountAccount(el, root = '../') {
   function buildChip() {
     const button = document.createElement('button');
     button.className = 'account-chip';
-    button.setAttribute('aria-label', 'Account');
+    button.setAttribute('aria-label', 'Account menu');
+    button.setAttribute('aria-haspopup', 'menu');
     const avatar = makeAvatar(null, null);
     const label = document.createElement('span');
     label.className = 'account-name';
@@ -113,7 +137,7 @@ export function mountAccount(el, root = '../') {
     const btn = document.createElement('button');
     btn.className = 'secondary-button account-btn';
     btn.setAttribute('aria-label', 'Sign in');
-    btn.innerHTML = GOOGLE_ICON + '<span class="account-btn-label">Sign in</span>';
+    setIconText(btn, GOOGLE_ICON, 'Sign in', { labelClass: 'account-btn-label' });
     btn.addEventListener('click', () => {
       btn.blur();
       signInFlow();
