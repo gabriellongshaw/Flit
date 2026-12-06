@@ -13,14 +13,22 @@
     }
   }
 
+  function offline() {
+    import('./pwa.js').catch(function () {});
+  }
+
   if (!document.documentElement.hasAttribute('data-shell')) {
-    if (bare()) return;
+    if (bare()) {
+      offline();
+      return;
+    }
     var to = location.pathname + location.search + location.hash;
     window.__flitRedirect = true;
     location.replace(new URL('shell.html', root).href + '?to=' + encodeURIComponent(to));
     return;
   }
 
+  offline();
   var frame = document.getElementById('app');
   var lastGood = root.href;
 
