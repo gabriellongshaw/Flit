@@ -196,7 +196,7 @@ export function createApi({ db, verify, secret, now = () => Date.now(), adminEma
   };
 
   const polls = createPolls({ db, load, Fail, now });
-  const { publishRelease, ...announcements } = createAnnouncements({ db, Fail, now });
+  const { publishRelease, removeReleases, ...announcements } = createAnnouncements({ db, Fail, now });
 
   const actions = {
     ...social,
@@ -233,7 +233,7 @@ export function createApi({ db, verify, secret, now = () => Date.now(), adminEma
       if (!run || !started) throw new Fail(400, 'run');
       const out = await db.runTransaction(async tx => {
         const profile = await load(tx, user.uid);
-        if (started <= profile.lastRun) return { profile, rejected: 'replay' };
+        if (started <= profile.lastRun) return { profile, rejected: 'replay', again: started === profile.lastRun };
         const problem = checkRun(run, (now() - started) / 1000);
         const base = { lastRun: started, lastCoins: 0, updatedAt: FieldValue.serverTimestamp() };
         if (problem) {
@@ -255,7 +255,7 @@ export function createApi({ db, verify, secret, now = () => Date.now(), adminEma
         tx.update(profileRef(user.uid), { coins: next.coins, runs: next.runs, best: next.best, weekBest: next.weekBest, quests, ...base, lastCoins: run.score });
         return { profile: next, rejected: null };
       });
-      if (!out.rejected && !(await publish(user, out.profile))) throw new Fail(503, 'board');
+      if ((!out.rejected || out.again) && !(await publish(user, out.profile))) throw new Fail(503, 'board');
       return { rejected: out.rejected, profile: view(out.profile) };
     },
 
@@ -341,9 +341,9 @@ export function createApi({ db, verify, secret, now = () => Date.now(), adminEma
   const releaseAllowed = token => !!releaseSecret && !!token && timingSafeEqual(digest(token), digest(releaseSecret));
 
   return async function handle(token, body) {
-    if (body && body.action === 'publishRelease') {
+    if (body && (body.action === 'publishRelease' || body.action === 'removeReleases')) {
       if (!releaseAllowed(token)) throw new Fail(403, 'secret');
-      return publishRelease(body);
+      return body.action === 'publishRelease' ? publishRelease(body) : removeReleases(body);
     }
     const user = await verify(token);
     if (!user) throw new Fail(401, 'auth');

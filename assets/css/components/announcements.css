@@ -51,15 +51,15 @@
 }
 
 .ann-tag-event {
-  color: #d9822b;
+  color: var(--tag-event);
 }
 
 .ann-tag-fix {
-  color: #3d9a6b;
+  color: var(--tag-fix);
 }
 
 .ann-tag-news {
-  color: #4a7fd1;
+  color: var(--tag-news);
 }
 
 .announcements-page .poll-body {
@@ -78,4 +78,53 @@
 .ann-version {
   font-variant-numeric: tabular-nums;
   text-transform: none;
+}
+
+.ann-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 18px 0 8px;
+}
+
+.ann-page {
+  min-width: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--button-secondary-bg);
+  color: var(--button-secondary-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.ann-page:hover:not(:disabled):not(.on) {
+  background: var(--button-secondary-bg-hover);
+}
+
+.ann-page:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.ann-page.on {
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
+  color: var(--on-accent);
+  cursor: default;
+}
+
+.ann-page:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ann-page-gap {
+  min-width: 20px;
+  text-align: center;
+  color: var(--meta-text);
 }

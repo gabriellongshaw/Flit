@@ -6,7 +6,7 @@ export const TAGS = ['update', 'event', 'fix', 'news'];
 export const ANNOUNCEMENT_LIMITS = {
   title: 120,
   body: 1500,
-  listed: 50,
+  batch: 200,
   pinned: 3
 };
 
@@ -15,7 +15,15 @@ const VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/;
 
 const releaseId = version => createHash('sha1').update(`release:${version}`).digest('hex').slice(0, 20);
 
+const compare = (a, b) => {
+  const x = a.split('.').map(Number);
+  const y = b.split('.').map(Number);
+  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+};
+
 const whole = v => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
+
+export const versionAbove = (version, floor) => VERSION.test(version) && VERSION.test(floor) && compare(version, floor) > 0;
 
 export function cleanAnnouncement(body) {
   const src = body && typeof body === 'object' ? body : {};
@@ -56,6 +64,18 @@ export function createAnnouncements({ db, Fail, now }) {
     return body.id;
   };
 
+  const everything = async () => {
+    const docs = [];
+    let last = null;
+    for (;;) {
+      const query = items().orderBy('at', 'desc');
+      const snap = await (last ? query.startAfter(last) : query).limit(ANNOUNCEMENT_LIMITS.batch).get();
+      docs.push(...snap.docs);
+      if (snap.docs.length < ANNOUNCEMENT_LIMITS.batch) return docs;
+      last = snap.docs[snap.docs.length - 1];
+    }
+  };
+
   const order = list => [...list].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.at - a.at);
 
   const pinnedCount = async skip => {
@@ -65,8 +85,8 @@ export function createAnnouncements({ db, Fail, now }) {
 
   return {
     async listAnnouncements(user) {
-      const snap = await items().orderBy('at', 'desc').limit(ANNOUNCEMENT_LIMITS.listed).get();
-      return { admin: !!user.admin, items: order(snap.docs.map(doc => shape(doc.id, doc.data()))) };
+      const docs = await everything();
+      return { admin: !!user.admin, items: order(docs.map(doc => shape(doc.id, doc.data()))) };
     },
 
     async createAnnouncement(user, body) {
@@ -111,6 +131,19 @@ export function createAnnouncements({ db, Fail, now }) {
       const doc = { ...post, at, version: body.version };
       await ref.set(doc);
       return { item: shape(ref.id, doc), existing: false };
+    },
+
+    async removeReleases(body) {
+      const src = body && typeof body === 'object' ? body : {};
+      const wanted = new Set(Array.isArray(src.versions) ? src.versions.filter(v => typeof v === 'string' && VERSION.test(v)) : []);
+      const floor = typeof src.above === 'string' && VERSION.test(src.above) ? src.above : null;
+      if (!wanted.size && !floor) throw new Fail(400, 'announcement');
+      const docs = await everything();
+      const hits = docs
+        .map(doc => shape(doc.id, doc.data()))
+        .filter(item => item.version && (wanted.has(item.version) || (floor && versionAbove(item.version, floor))));
+      if (src.dry !== true) await Promise.all(hits.map(item => itemRef(item.id).delete()));
+      return { removed: hits.map(item => item.version).sort(compare), dry: src.dry === true };
     },
 
     async deleteAnnouncement(user, body) {
