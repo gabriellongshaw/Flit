@@ -7,6 +7,7 @@ import { countTo, hideEl, showEl } from '../core/motion.js';
 import { initAudio, audio } from '../core/audio.js';
 import { getBest, saveBest } from '../core/storage.js';
 import { profile } from '../core/profile.js';
+import { controls, createInput, initGamepadNav } from '../core/controls.js';
 
 const $ = id => document.getElementById(id);
 
@@ -14,9 +15,10 @@ document.addEventListener('DOMContentLoaded', () => {
   detectTouch();
   initGraphics();
   initPageFadeIn();
+  initGamepadNav({ enabled: () => game.state !== 'playing' });
   initAudio(0.6);
   profile.init();
-  $('pause-btn').before(mountSound(document.querySelector('.hud-right'), { className: 'icon-button' }));
+  $('pause-btn').before(mountSound(document.querySelector('.hud-right'), { className: 'icon-button', link: 'controls' }));
 
   const coinPill = $('coin-pill');
   const coinEl = $('coin-count');
@@ -167,18 +169,19 @@ document.addEventListener('DOMContentLoaded', () => {
     action();
   });
 
+  createInput({
+    press(name) {
+      if (name === 'flap') {
+        if (game.state === 'paused') resumeGame();
+        else action();
+      } else if (name === 'pause') togglePause();
+    },
+    release() {}
+  });
+
   window.addEventListener('keydown', e => {
-    const flapKey = e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW';
-    if (flapKey) e.preventDefault();
-    if (e.repeat) return;
-    if (flapKey) {
-      if (game.state === 'paused') resumeGame();
-      else action();
-    } else if (e.code === 'KeyP' || e.code === 'Escape') {
-      togglePause();
-    } else if (e.code === 'Enter' && game.state === 'over' && overReady) {
-      startRun();
-    }
+    if (controls.capturing || e.repeat) return;
+    if (e.code === 'Enter' && game.state === 'over' && overReady) startRun();
   });
 
   $('pause-btn').addEventListener('click', e => {
@@ -217,6 +220,10 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   showCoins(0);
   onThemeChange(() => game.setPalette());
+  document.addEventListener('flit:controls-open', () => {
+    if (counting) cancelCountdown();
+    else pauseGame();
+  });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) return;
     if (counting) cancelCountdown();

@@ -1,22 +1,15 @@
-import { audio } from '../core/audio.js';
-import { graphics } from '../core/graphics.js';
 import { hideEl, showEl } from '../core/motion.js';
+import { setSvg } from '../core/dom.js';
+import { navigateTo } from '../core/transition.js';
+import { openControls } from './controls-ui.js';
+import { mountAudioToggles, mountBlurSetting } from './settings-rows.js';
+
+const SETTINGS_URL = new URL('../../../settings/', import.meta.url).href;
 
 const ICON =
   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9"/><path d="M17 7h3"/><circle cx="15" cy="7" r="2"/><path d="M4 17h3"/><path d="M11 17h9"/><circle cx="9" cy="17" r="2"/></svg>';
 
-const BLUR_MODES = [
-  { key: 'auto', label: 'Auto' },
-  { key: 'on', label: 'On' },
-  { key: 'off', label: 'Off' }
-];
-
-const OPTIONS = [
-  { key: 'music', label: 'Music' },
-  { key: 'sfx', label: 'Sound effects' }
-];
-
-export function mountSound(parent, { className = 'sound-btn', first = false } = {}) {
+export function mountSound(parent, { className = 'sound-btn', first = false, link = 'settings' } = {}) {
   const root = document.createElement('div');
   root.className = 'sound-control';
 
@@ -26,7 +19,7 @@ export function mountSound(parent, { className = 'sound-btn', first = false } = 
   btn.dataset.silent = '';
   btn.setAttribute('aria-haspopup', 'true');
   btn.setAttribute('aria-expanded', 'false');
-  btn.innerHTML = ICON;
+  setSvg(btn, ICON);
   btn.setAttribute('aria-label', 'Settings');
   btn.title = 'Settings';
 
@@ -35,61 +28,37 @@ export function mountSound(parent, { className = 'sound-btn', first = false } = 
   menu.setAttribute('role', 'group');
   menu.setAttribute('aria-label', 'Settings');
 
-  const rows = OPTIONS.map(({ key, label }) => {
-    const row = document.createElement('button');
-    row.type = 'button';
-    row.className = 'sound-option';
-    row.dataset.silent = '';
-    row.setAttribute('role', 'switch');
-    const text = document.createElement('span');
-    text.textContent = label;
-    const track = document.createElement('span');
-    track.className = 'sound-switch';
-    track.setAttribute('aria-hidden', 'true');
-    row.append(text, track);
-    row.addEventListener('click', () => {
-      row.blur();
-      const on = !audio.settings[key];
-      audio.set({ [key]: on });
-      if (on) audio.sfx('toggle');
-    });
-    menu.appendChild(row);
-    return { key, row };
-  });
+  mountAudioToggles(menu);
 
   const divider = document.createElement('div');
   divider.className = 'sound-divider';
+  menu.appendChild(divider);
+  mountBlurSetting(menu);
 
-  const setting = document.createElement('div');
-  setting.className = 'sound-setting';
-  const settingLabel = document.createElement('span');
-  settingLabel.textContent = 'Blur';
-  const segment = document.createElement('div');
-  segment.className = 'sound-segment';
-  const pill = document.createElement('span');
-  pill.className = 'sound-pill';
-  pill.setAttribute('aria-hidden', 'true');
-  segment.appendChild(pill);
-  segment.setAttribute('role', 'radiogroup');
-  segment.setAttribute('aria-label', 'Blur effects');
-
-  const modeBtns = BLUR_MODES.map(({ key, label }) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'sound-segment-btn';
-    b.dataset.silent = '';
-    b.setAttribute('role', 'radio');
-    b.textContent = label;
-    b.addEventListener('click', () => {
-      b.blur();
-      graphics.setMode(key);
-    });
-    segment.appendChild(b);
-    return { key, b };
+  const more = document.createElement('button');
+  more.type = 'button';
+  more.className = 'sound-link';
+  more.dataset.silent = '';
+  const moreLabel = document.createElement('span');
+  const chevron = document.createElement('span');
+  chevron.className = 'sound-link-arrow';
+  chevron.setAttribute('aria-hidden', 'true');
+  setSvg(chevron, '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>');
+  more.append(moreLabel, chevron);
+  if (link === 'controls') {
+    moreLabel.textContent = 'Controls';
+    more.setAttribute('aria-haspopup', 'dialog');
+  } else {
+    moreLabel.textContent = 'All settings';
+  }
+  more.addEventListener('click', () => {
+    close();
+    if (link === 'controls') openControls();
+    else navigateTo(SETTINGS_URL);
   });
-
-  setting.append(settingLabel, segment);
-  menu.append(divider, setting);
+  const rule = document.createElement('div');
+  rule.className = 'sound-divider';
+  menu.append(rule, more);
 
   const isOpen = () => !menu.classList.contains('hidden') && !menu.classList.contains('closing');
 
@@ -116,15 +85,6 @@ export function mountSound(parent, { className = 'sound-btn', first = false } = 
     btn.setAttribute('aria-expanded', 'false');
   };
 
-  const render = () => {
-    rows.forEach(({ key, row }) => row.setAttribute('aria-checked', String(audio.settings[key])));
-    modeBtns.forEach(({ key, b }, i) => {
-      const on = graphics.mode === key;
-      b.setAttribute('aria-checked', String(on));
-      if (on) segment.style.setProperty('--i', i);
-    });
-  };
-
   btn.addEventListener('click', () => {
     btn.blur();
     if (isOpen()) close();
@@ -139,9 +99,6 @@ export function mountSound(parent, { className = 'sound-btn', first = false } = 
     true
   );
 
-  audio.subscribe(render);
-  graphics.subscribe(render);
-  render();
   root.append(btn, menu);
   if (first) parent.prepend(root);
   else parent.appendChild(root);

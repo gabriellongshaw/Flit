@@ -12,15 +12,17 @@ import { paletteFor } from '../core/cosmetics.js';
 import { profile } from '../core/profile.js';
 import { mountAccount } from '../components/account.js';
 import { currentLook } from '../components/look.js';
+import { initGamepadNav } from '../core/controls.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   detectTouch();
   initGraphics();
   initPageFadeIn();
+  initGamepadNav();
   initAudio(1);
   profile.init();
   mountAccount(document.getElementById('account'), './');
-  mountSound(document.querySelector('.home-nav'));
+  mountSound(document.querySelector('.home-tools'), { first: true });
   mountVersion(document.querySelector('.credits-container'), { href: 'announcements/', inline: true });
 
   const bestEl = document.getElementById('home-best');

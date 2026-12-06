@@ -94,6 +94,13 @@ body.leaving .page {
   container-name: homenav;
 }
 
+.home-tools {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
 .nav-button {
   position: relative;
   display: inline-flex;
@@ -229,7 +236,7 @@ body.leaving .page {
 }
 
 .credits-link:hover {
-  color: var(--accent-soft);
+  color: var(--accent-strong);
 }
 
 .version-tag {
