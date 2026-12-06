@@ -12,6 +12,8 @@ import { initPageFadeIn, navigateTo } from '../core/transition.js';
 import { initAudio, audio } from '../core/audio.js';
 import { bump } from '../core/motion.js';
 import { mountVersion } from '../components/version.js';
+import { initGamepadNav } from '../core/controls.js';
+import { scrollTabs } from '../core/scrolltabs.js';
 
 const $ = id => document.getElementById(id);
 
@@ -24,7 +26,9 @@ document.addEventListener('DOMContentLoaded', () => {
   detectTouch();
   initGraphics();
   initPageFadeIn();
+  initGamepadNav();
   profile.init();
+  scrollTabs($('tabs'));
   initAudio(1);
   mountSound(document.querySelector('.shop-bar-right'), { first: true });
   mountAccount($('account'));

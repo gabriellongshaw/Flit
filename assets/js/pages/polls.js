@@ -9,6 +9,9 @@ import { mountSound } from '../components/sound.js';
 import { button, messageFor } from '../components/ui.js';
 import { createListTools } from '../components/listtools.js';
 import { mountVersion } from '../components/version.js';
+import { setSvg, setIconText } from '../core/dom.js';
+import { initGamepadNav } from '../core/controls.js';
+import { scrollTabs } from '../core/scrolltabs.js';
 
 const $ = id => document.getElementById(id);
 
@@ -99,6 +102,7 @@ document.addEventListener('DOMContentLoaded', () => {
   detectTouch();
   initGraphics();
   initPageFadeIn();
+  initGamepadNav();
   profile.init();
   initAudio(1);
   mountSound(document.querySelector('.shop-bar-right'), { first: true });
@@ -107,6 +111,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const note = $('note');
   const tabs = $('tabs');
+  scrollTabs(tabs);
   const composer = $('composer');
   const list = $('list');
   let data = { admin: false, posts: [] };
@@ -235,7 +240,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const fill = make('span', 'poll-fill');
       fill.setAttribute('aria-hidden', 'true');
       const check = make('span', 'poll-check');
-      check.innerHTML = CHECK;
+      setSvg(check, CHECK);
       const main = make('span', 'poll-main');
       main.append(check, make('span', 'poll-label', option.text));
       btn.append(fill, main, make('span', 'poll-pct'));
@@ -325,10 +330,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const el = make('button', 'poll-toggle');
     el.type = 'button';
     const ico = make('span', 'poll-toggle-icon');
-    ico.innerHTML = icon;
+    setSvg(ico, icon);
     const text = make('span', 'poll-toggle-label', label);
     const chevron = make('span', 'poll-chevron');
-    chevron.innerHTML = CHEVRON;
+    setSvg(chevron, CHEVRON);
     el.append(ico, text, chevron);
     return { el, text };
   }
@@ -345,7 +350,7 @@ document.addEventListener('DOMContentLoaded', () => {
     toggle.setAttribute('aria-expanded', String(view.open));
 
     function paint() {
-      inner.innerHTML = '';
+      inner.replaceChildren();
       inner.appendChild(make('p', 'friend-hint', 'Only you can see who voted.'));
       if (view.failed) {
         inner.append(make('p', 'friend-hint', 'Could not load voters.'), button('Try again', 'tertiary-button', () => fetchVoters()));
@@ -479,7 +484,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function paintList() {
-      listBox.innerHTML = '';
+      listBox.replaceChildren();
       if (t.failed) {
         listBox.append(make('p', 'friend-hint', 'Could not load replies.'), button('Try again', 'tertiary-button', () => loadThread()));
       } else if (t.loading && !t.loaded) listBox.appendChild(make('p', 'friend-hint', 'Loading replies…'));
@@ -586,7 +591,7 @@ document.addEventListener('DOMContentLoaded', () => {
     content.append(viewBox, editBox);
 
     function renderView(first) {
-      viewBox.innerHTML = '';
+      viewBox.replaceChildren();
       viewBox.appendChild(make('h2', 'poll-title', post.title));
       if (post.author) viewBox.appendChild(make('span', 'poll-author', `by ${post.author}`));
       if (post.body) viewBox.appendChild(make('p', 'poll-body', post.body));
@@ -594,7 +599,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const foot = make('div', 'poll-foot');
         const count = make('span', 'poll-count');
         const undo = button('', 'poll-undo', () => undoVote(post, repaint));
-        undo.innerHTML = `${UNDO}<span>Undo vote</span>`;
+        setIconText(undo, UNDO, 'Undo vote');
         let options = null;
         let last = -1;
         const repaint = animate => {
@@ -725,7 +730,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function renderList() {
-    list.innerHTML = '';
+    list.replaceChildren();
     if (!loaded) {
       if (failed || profile.session.status === 'unavailable') {
         list.appendChild(make('p', 'quest-empty', 'Could not load polls.'));
@@ -763,7 +768,7 @@ document.addEventListener('DOMContentLoaded', () => {
     input.autocomplete = 'off';
     const drop = make('button', 'round-button');
     drop.type = 'button';
-    drop.innerHTML = CROSS;
+    setSvg(drop, CROSS);
     drop.setAttribute('aria-label', 'Remove option');
     const entry = { row, input, drop };
     const refresh = () => {
@@ -789,7 +794,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function buildComposer() {
-    composer.innerHTML = '';
+    composer.replaceChildren();
     const social = profile.social;
     setShown(composer, social);
     if (!social) return;
@@ -799,7 +804,7 @@ document.addEventListener('DOMContentLoaded', () => {
     toggle.type = 'button';
     const toggleLabel = make('span', '', 'New post');
     const icon = make('span', 'poll-compose-icon');
-    icon.innerHTML = PLUS;
+    setSvg(icon, PLUS);
     toggle.append(icon, toggleLabel);
     const panel = make('div', 'friend-card poll-composer hidden');
     let kind = kinds[0];
@@ -813,6 +818,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const kindTabs = make('div', 'tabs poll-kind-tabs');
       kindTabs.style.setProperty('--count', kinds.length);
       kindTabs.appendChild(make('span', 'tab-pill'));
+      scrollTabs(kindTabs);
       const title = make('input', 'friend-input');
       const body = make('textarea', 'friend-input poll-text');
       const optionsBox = make('div', 'poll-options-edit hidden');
