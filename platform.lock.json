@@ -1,8 +1,8 @@
 {
   "platform": {
     "source": "https://github.com/gabriellongshaw/arcade-platform.git",
-    "ref": "v1.0.0",
-    "version": "1.0.0",
+    "ref": "v1.0.1",
+    "version": "1.0.1",
     "commit": null
   },
   "files": {
@@ -60,7 +60,7 @@
     "scripts/platform.mjs": "fdc3e59e5d8c92aa6c9702969b86da68ba9e33d855bd6272970296945767b856",
     "scripts/platform/check.mjs": "ae55582163f3d1cb0b79a3487c4b9cd7b36b524ad7e3e74e7952d160da232b4b",
     "scripts/platform/lib.mjs": "16309b2b1196a22db4f92fe0296b1e2a558cb7545adba48f951989d582b9489d",
-    "scripts/platform/release-lib.mjs": "b166f6e87ff785dc187e91211994a949823451709ecf8379a78829c815cafa83",
+    "scripts/platform/release-lib.mjs": "67ba750f050e0b2d21b18758bc641612547b832812e2fde1675b1390836d0507",
     "scripts/platform/release.mjs": "548728b86cf71ae7ef5bdb697621760bca1b17daba4c5b51865e747223879afa",
     "scripts/platform/remove-announcements.mjs": "e09dc3d6424371f63222aeb14c153a6f80856dec0bd88fb46af317bcc47b0580",
     "scripts/platform/serve.mjs": "16b0e084c3c74fafa6937cf5ed3a72ba4a68342d182ed6b9233ae4b30ec3e126",
@@ -75,6 +75,6 @@
     "tests/announcements.test.mjs": "3327d8138465b9d83db15f1844bb5490a9ab4166083677a73233bfc36e5236cc",
     "tests/fakedb.mjs": "ecb5288671d506c9039122aceaea8386031e1eef9c6305cd1062a97761458a9a",
     "tests/people.test.mjs": "916216e438905a617153f8de81d7dbd2ec6f827024376b1a69d1a2b181f5400d",
-    "tests/release.test.mjs": "568cd743707dafa9dda113088254919c9d616e2d2755662e1c4387142e295691"
+    "tests/release.test.mjs": "29d5fb6a47bb513a1c984766271deae7a6db4f996029c585b95726daa7917f6f"
   }
 }
