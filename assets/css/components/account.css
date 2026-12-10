@@ -359,7 +359,6 @@
 .sound-segment-btn[aria-checked="true"] {
   color: var(--on-accent);
 }
-
 .sound-link {
   display: flex;
   align-items: center;

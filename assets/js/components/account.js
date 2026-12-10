@@ -1,3 +1,4 @@
+import { GAME } from '../game/config.js';
 import { profile } from '../core/profile.js';
 import { hideEl, isQuiet, reducedMotion, showEl } from '../core/motion.js';
 import { navigateTo } from '../core/transition.js';
@@ -49,7 +50,7 @@ function messageFor(e) {
   if (code === 'auth/operation-not-allowed') return 'Google sign-in is not enabled yet.';
   if (code === 'auth/account-exists-with-different-credential') return 'That email is already used with another sign-in method.';
   if (code === 'auth/network-request-failed') return 'Network error. Try again.';
-  if (code === 'flit/not-ready') return 'Still connecting. Try again in a moment.';
+  if (code === 'game/not-ready') return 'Still connecting. Try again in a moment.';
   return 'Sign-in failed. Try again.';
 }
 
@@ -191,13 +192,7 @@ export function mountAccount(el, root = '../') {
     }
 
     if (error && error !== lastError) {
-      showToast(
-        error === 'anon'
-          ? 'Guest saves are not enabled yet. Sign in to save your coins.'
-          : error === 'server'
-            ? 'The server could not load your save. Try again soon.'
-            : 'Could not reach the server. Check your connection.'
-      );
+      showToast(GAME.messages.saveError[error] || GAME.messages.saveError.offline);
     }
     lastError = error;
   }

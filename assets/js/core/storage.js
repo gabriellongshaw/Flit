@@ -1,4 +1,6 @@
-const BEST_KEY = 'flit:best';
+import { GAME } from '../game/config.js';
+
+const BEST_KEY = `${GAME.id}:best`;
 
 export function getBest() {
   try {

@@ -264,10 +264,6 @@
   color: var(--meta-text);
 }
 
-
-
-
-
 .poll-voter-title {
   font-size: 0.84rem;
   font-weight: 700;
@@ -301,11 +297,6 @@
   flex: none;
   width: 100%;
 }
-
-
-
-
-
 
 .poll-reply-list,
 .poll-reply-compose {
@@ -353,7 +344,6 @@
   overflow-wrap: anywhere;
 }
 
-
 .poll-reply-compose .poll-reply-input {
   min-height: 64px;
 }
@@ -361,7 +351,6 @@
 .poll-reply-compose .button {
   width: 100%;
 }
-
 
 .poll-actions .danger,
 .poll-tool.danger {

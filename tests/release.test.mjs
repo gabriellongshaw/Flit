@@ -1,30 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCommit, bumpFor, newest, forcedBump, nextVersion, headline, playerNotes, playerTitle, notesFor } from '../scripts/release-lib.mjs';
+import { parseCommit, bumpFor, newest, forcedBump, nextVersion, headline as headlineFor, playerNotes, playerTitle as playerTitleFor, notesFor } from '../scripts/platform/release-lib.mjs';
+
+const headline = (version, list, fallback) => headlineFor(version, list, fallback, 'Dash');
+const playerTitle = (version, list, written, curated) => playerTitleFor(version, list, written, curated, 'Dash');
 
 const commits = subjects => subjects.map((subject, i) => parseCommit(`a${i}`.padEnd(40, '0'), subject));
 
 test('title covers every feature, not only the first commit', () => {
   const list = commits(['feat: add settings page', 'feat(shop): scrolling tabs for the shop selector', 'feat: tidy home screen buttons', 'chore: bump deps']);
   const title = headline('v1.20.0', list);
-  assert.equal(title, 'Flit 1.20.0: Settings page, scrolling tabs for the shop selector and tidy home screen buttons');
+  assert.equal(title, 'Dash 1.20.0: Settings page, scrolling tabs for the shop selector and tidy home screen buttons');
 });
 
 test('title mentions fixes next to features', () => {
   const list = commits(['feat: add settings page', 'fix: cramped home buttons', 'fix: shop tabs overflow']);
-  assert.equal(headline('v1.20.0', list), 'Flit 1.20.0: Settings page and 2 fixes');
-  assert.equal(headline('v1.20.0', commits(['feat: add settings page', 'fix: cramped home buttons'])), 'Flit 1.20.0: Settings page and fixed cramped home buttons');
+  assert.equal(headline('v1.20.0', list), 'Dash 1.20.0: Settings page and 2 fixes');
+  assert.equal(headline('v1.20.0', commits(['feat: add settings page', 'fix: cramped home buttons'])), 'Dash 1.20.0: Settings page and fixed cramped home buttons');
 });
 
 test('patch releases list the fixes', () => {
   const list = commits(['fix: obstacle spawning', 'fix: touch input lag', 'fix(ui): menu styles']);
-  assert.equal(headline('v1.8.1', list), 'Flit 1.8.1: Fixed obstacle spawning, touch input lag and menu styles');
+  assert.equal(headline('v1.8.1', list), 'Dash 1.8.1: Fixed obstacle spawning, touch input lag and menu styles');
 });
 
 test('long lists show only what fits, never a vague count', () => {
   const list = commits(['feat: add alpha thing', 'feat: add beta thing', 'feat: add gamma thing', 'feat: add delta thing', 'feat: add epsilon thing']);
   const title = headline('v2.0.0', list);
-  assert.equal(title, 'Flit 2.0.0: Alpha thing, beta thing and gamma thing');
+  assert.equal(title, 'Dash 2.0.0: Alpha thing, beta thing and gamma thing');
   assert.doesNotMatch(title, /more/);
   assert.ok(title.length <= 120);
   const wordy = commits([`feat: add ${'very long feature name '.repeat(6)}`, 'feat: add another long feature name that keeps going and going', 'feat: add third']);
@@ -33,13 +36,13 @@ test('long lists show only what fits, never a vague count', () => {
 
 test('duplicate commit texts only appear once', () => {
   const list = commits(['feat: add polls', 'feat(polls): add polls', 'feat: add Polls (#12)']);
-  assert.equal(headline('v1.3.0', list), 'Flit 1.3.0: Polls');
+  assert.equal(headline('v1.3.0', list), 'Dash 1.3.0: Polls');
 });
 
 test('falls back sensibly with no features or fixes', () => {
-  assert.equal(headline('v1.0.0', []), 'Flit 1.0.0');
-  assert.equal(headline('v1.0.1', commits(['chore: tidy'])), 'Flit 1.0.1: Tidy');
-  assert.equal(headline('v1.0.0', commits(['feat: x']), 'Hand written'), 'Flit 1.0.0: Hand written');
+  assert.equal(headline('v1.0.0', []), 'Dash 1.0.0');
+  assert.equal(headline('v1.0.1', commits(['chore: tidy'])), 'Dash 1.0.1: Tidy');
+  assert.equal(headline('v1.0.0', commits(['feat: x']), 'Hand written'), 'Dash 1.0.0: Hand written');
 });
 
 test('version bumps follow conventional commits', () => {
@@ -55,7 +58,7 @@ test('version bumps follow conventional commits', () => {
 
 test('notes group commits and the summary lists them', () => {
   const list = commits(['feat(ui): add settings page', 'fix: tabs', 'chore: deps']);
-  const notes = notesFor(list, 'v1.0.0', 'v1.1.0', '5 December 2026', 'me/flit');
+  const notes = notesFor(list, 'v1.0.0', 'v1.1.0', '5 December 2026', 'me/dash');
   assert.match(notes, /## Features\n\n- \*\*ui:\*\* add settings page/);
   assert.match(notes, /## Fixes/);
   assert.match(notes, /## Maintenance/);
@@ -65,7 +68,7 @@ test('notes group commits and the summary lists them', () => {
 
 test('maintenance lines use the scope, or the type when there is none', () => {
   const list = commits(['docs: describe settings page', 'chore(pwa): refresh service worker', 'feat(ui): add thing']);
-  const notes = notesFor(list, 'v1.0.0', 'v1.1.0', '5 December 2026', 'me/flit');
+  const notes = notesFor(list, 'v1.0.0', 'v1.1.0', '5 December 2026', 'me/dash');
   assert.match(notes, /- \*\*docs:\*\* describe settings page/);
   assert.match(notes, /- \*\*pwa:\*\* refresh service worker/);
   assert.match(notes, /- \*\*ui:\*\* add thing/);
@@ -109,9 +112,15 @@ test('player trailers and written notes replace generated lines', () => {
 
 test('announcement titles are plain, using written or curated titles when present', () => {
   const list = commits(['feat(settings): add settings page', 'fix(tabs): scrolling selectors']);
-  assert.equal(playerTitle('v1.23.0', list), 'Flit 1.23.0: New features and fixes');
-  assert.equal(playerTitle('v1.23.0', commits(['feat: add thing'])), 'Flit 1.23.0: New features');
-  assert.equal(playerTitle('v1.23.0', commits(['fix: thing'])), 'Flit 1.23.0: Fixes and improvements');
-  assert.equal(playerTitle('v1.23.0', list, { title: 'better tabs' }), 'Flit 1.23.0: Better tabs');
-  assert.equal(playerTitle('v1.23.0', list, null, 'polls'), 'Flit 1.23.0: Polls');
+  assert.equal(playerTitle('v1.23.0', list), 'Dash 1.23.0: New features and fixes');
+  assert.equal(playerTitle('v1.23.0', commits(['feat: add thing'])), 'Dash 1.23.0: New features');
+  assert.equal(playerTitle('v1.23.0', commits(['fix: thing'])), 'Dash 1.23.0: Fixes and improvements');
+  assert.equal(playerTitle('v1.23.0', list, { title: 'better tabs' }), 'Dash 1.23.0: Better tabs');
+  assert.equal(playerTitle('v1.23.0', list, null, 'polls'), 'Dash 1.23.0: Polls');
+});
+
+test('another product name only changes the prefix', () => {
+  const list = commits(['feat: add pillars']);
+  assert.equal(headlineFor('v0.5.0', list, undefined, 'Flit'), 'Flit 0.5.0: Pillars');
+  assert.equal(playerTitleFor('v0.5.0', list, null, '', 'Flit'), 'Flit 0.5.0: New features');
 });

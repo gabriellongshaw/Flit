@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createApi } from '../api/game.js';
+import { GAME } from '../assets/js/game/config.js';
 import { versionAbove } from '../server/announcements.js';
 
 function fakeDb() {
@@ -41,7 +42,7 @@ function setup() {
   return { db, handle };
 }
 
-const release = (handle, version, at = 1000) => handle('release-secret', { action: 'publishRelease', version, title: `Flit ${version}`, body: '', at });
+const release = (handle, version, at = 1000) => handle('release-secret', { action: 'publishRelease', version, title: `${GAME.name} ${version}`, body: '', at });
 
 test('versionAbove compares numerically', () => {
   assert.equal(versionAbove('1.18.0', '1.17.0'), true);
@@ -105,10 +106,10 @@ test('removeReleases can target exact versions and rejects an empty request', as
 test('a refresh publish overwrites an announcement with the same version', async () => {
   const { handle } = setup();
   await release(handle, '1.0.0', 500);
-  const again = await handle('release-secret', { action: 'publishRelease', version: '1.0.0', title: 'Flit 1.0.0: Fixed', body: 'x', at: 700, update: true });
+  const again = await handle('release-secret', { action: 'publishRelease', version: '1.0.0', title: `${GAME.name} 1.0.0: Fixed`, body: 'x', at: 700, update: true });
   assert.equal(again.updated, true);
   const items = (await handle('user', { action: 'listAnnouncements' })).items;
   assert.equal(items.length, 1);
-  assert.equal(items[0].title, 'Flit 1.0.0: Fixed');
+  assert.equal(items[0].title, `${GAME.name} 1.0.0: Fixed`);
   assert.equal(items[0].at, 700);
 });

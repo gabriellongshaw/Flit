@@ -1,7 +1,9 @@
+import { GAME } from '../game/config.js';
+import { MIN_GAP, createEffects } from '../game/sfx.js';
 import { STEP_SECONDS, TOTAL_STEPS, createInstruments, scheduleStep } from './music.js';
 
-const KEY = 'flit:sound';
-const CLOCK_KEY = 'flit:music-clock';
+const KEY = `${GAME.id}:sound`;
+const CLOCK_KEY = `${GAME.id}:music-clock`;
 const LOOKAHEAD = 0.18;
 const TICK_MS = 30;
 
@@ -31,6 +33,17 @@ function loadSettings() {
     return { music: true, sfx: true };
   }
 }
+
+function findHost() {
+  try {
+    if (window.parent !== window && window.parent.__gameAudio) return window.parent.__gameAudio;
+  } catch {}
+  return null;
+}
+
+const host = findHost();
+
+export const hosted = host !== null;
 
 let settings = loadSettings();
 
@@ -204,12 +217,7 @@ function run(notes, { gap, dur, vol, type = 'square' }) {
   notes.forEach((name, i) => blip(sfxBus, { type, from: NOTES[name], dur, vol, t: t + i * gap }));
 }
 
-const EFFECTS = {
-  flap: () => blip(sfxBus, { from: 300, to: 640, dur: 0.12, vol: 0.2 }),
-  point: () => {
-    blip(sfxBus, { from: 988, dur: 0.07, vol: 0.14 });
-    blip(sfxBus, { from: 1319, dur: 0.18, vol: 0.14, t: ctx.currentTime + 0.06 });
-  },
+const COMMON_EFFECTS = {
   hit: () => {
     swoosh(sfxBus, { from: 1800, to: 120, dur: 0.45, vol: 0.5, q: 0.7 });
     blip(sfxBus, { type: 'sawtooth', from: 260, to: 45, dur: 0.45, vol: 0.28 });
@@ -225,18 +233,12 @@ const EFFECTS = {
   error: () => blip(sfxBus, { type: 'sawtooth', from: 180, to: 110, dur: 0.22, vol: 0.16 })
 };
 
-const MIN_GAP = { click: 0.03, flap: 0.05, point: 0.04 };
+const EFFECTS = {
+  ...COMMON_EFFECTS,
+  ...createEffects({ blip, swoosh, run, bus: () => sfxBus, now: () => ctx.currentTime })
+};
 
-function findHost() {
-  try {
-    if (window.parent !== window && window.parent.__flitAudio) return window.parent.__flitAudio;
-  } catch {}
-  return null;
-}
-
-const host = findHost();
-
-export const hosted = host !== null;
+const GAP = { click: 0.03, ...MIN_GAP };
 
 const local = {
   get settings() {
@@ -269,7 +271,7 @@ const local = {
       return;
     }
     const now = c.currentTime;
-    if (now - (lastPlayed[name] || 0) < (MIN_GAP[name] || 0)) return;
+    if (now - (lastPlayed[name] || 0) < (GAP[name] || 0)) return;
     lastPlayed[name] = now;
     EFFECTS[name]();
   },

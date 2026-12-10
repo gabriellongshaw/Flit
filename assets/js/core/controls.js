@@ -1,22 +1,12 @@
-const STORE = 'flit:controls';
+import { GAME } from '../game/config.js';
+import { ACTIONS, DEFAULT_KEYS, DEFAULT_PAD, DEFAULT_TOUCH, TOUCH_SCHEMES, stickActions } from '../game/controls.js';
 
-export const ACTIONS = [
-  { id: 'flap', label: 'Flap', hint: 'Flap, start a run and restart' },
-  { id: 'pause', label: 'Pause', hint: 'Pause or resume' }
-];
+export { ACTIONS, DEFAULT_KEYS, DEFAULT_PAD, DEFAULT_TOUCH, TOUCH_SCHEMES };
+
+const STORE = `${GAME.id}:controls`;
 
 export const KEY_SLOTS = 3;
 export const PAD_SLOTS = 2;
-
-export const DEFAULT_KEYS = {
-  flap: ['Space', 'ArrowUp', 'KeyW'],
-  pause: ['KeyP', 'Escape', '']
-};
-
-export const DEFAULT_PAD = {
-  flap: [0, 12],
-  pause: [9, -1]
-};
 
 const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'Left stick', 'Right stick', 'D-pad up', 'D-pad down', 'D-pad left', 'D-pad right', 'Home'];
 
@@ -39,6 +29,7 @@ const copy = obj => Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, [
 
 let keys = copy(DEFAULT_KEYS);
 let pad = copy(DEFAULT_PAD);
+let touch = { ...DEFAULT_TOUCH };
 const listeners = new Set();
 let capturing = 0;
 
@@ -55,7 +46,12 @@ function clean(raw) {
       if (Array.isArray(p)) nextPad[id] = Array.from({ length: PAD_SLOTS }, (_, i) => (Number.isInteger(p[i]) && p[i] >= 0 && p[i] < 32 ? p[i] : -1));
     }
   }
-  return { keys: nextKeys, pad: nextPad };
+  const nextTouch = { ...DEFAULT_TOUCH };
+  for (const mode of Object.keys(TOUCH_SCHEMES)) {
+    const v = raw && raw.touch && raw.touch[mode];
+    if (TOUCH_SCHEMES[mode].some(o => o.key === v)) nextTouch[mode] = v;
+  }
+  return { keys: nextKeys, pad: nextPad, touch: nextTouch };
 }
 
 function load() {
@@ -63,12 +59,13 @@ function load() {
     const out = clean(JSON.parse(localStorage.getItem(STORE)));
     keys = out.keys;
     pad = out.pad;
+    touch = out.touch;
   } catch {}
 }
 
 function save() {
   try {
-    localStorage.setItem(STORE, JSON.stringify({ keys, pad }));
+    localStorage.setItem(STORE, JSON.stringify({ keys, pad, touch }));
   } catch {}
   listeners.forEach(fn => fn());
 }
@@ -78,7 +75,15 @@ load();
 export const controls = {
   keys: action => [...keys[action]],
   pad: action => [...pad[action]],
-  all: () => ({ keys: copy(keys), pad: copy(pad) }),
+  all: () => ({ keys: copy(keys), pad: copy(pad), touch: { ...touch } }),
+  touch: mode => touch[mode],
+
+  setTouch(mode, value) {
+    if (!TOUCH_SCHEMES[mode] || !TOUCH_SCHEMES[mode].some(o => o.key === value)) return false;
+    touch[mode] = value;
+    save();
+    return true;
+  },
 
   subscribe(fn) {
     listeners.add(fn);
@@ -113,6 +118,7 @@ export const controls = {
   reset() {
     keys = copy(DEFAULT_KEYS);
     pad = copy(DEFAULT_PAD);
+    touch = { ...DEFAULT_TOUCH };
     save();
   },
 
@@ -126,14 +132,6 @@ export const controls = {
     capturing = Math.max(0, capturing - 1);
   }
 };
-
-const DEADZONE = 0.55;
-
-function stickActions(p) {
-  const out = [];
-  if ((p.axes[1] || 0) < -DEADZONE) out.push('flap');
-  return out;
-}
 
 export function padActions() {
   const down = new Set();

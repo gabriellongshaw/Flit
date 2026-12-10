@@ -1,17 +1,12 @@
 import { profile } from '../core/profile.js';
-import { SKINS, HATS, PILLARS, WORLDS, findItem } from '../core/cosmetics.js';
+import { GIFT_GROUPS, findItem } from '../core/cosmetics.js';
 import { audio } from '../core/audio.js';
 import { reducedMotion } from '../core/motion.js';
 import { showToast } from './account.js';
 import { MAX_GIFT_COINS, button, messageFor } from './ui.js';
 
 const QUICK_COINS = [50, 100, 250, 500];
-const GROUPS = [
-  ['Colours', SKINS],
-  ['Hats', HATS],
-  ['Pillars', PILLARS],
-  ['Worlds', WORLDS]
-];
+const GROUPS = GIFT_GROUPS;
 
 export function openGift(person, onSent) {
   const overlay = document.createElement('div');

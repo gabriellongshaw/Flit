@@ -1,4 +1,4 @@
-const CACHE_VERSION = '85442b5f1590';
+const CACHE_VERSION = '94af3da0548d';
 const PRECACHE = [
   "announcements/index.html",
   "assets/css/animations.css",
@@ -48,6 +48,7 @@ const PRECACHE = [
   "assets/js/components/version.js",
   "assets/js/components/world.js",
   "assets/js/core/audio.js",
+  "assets/js/core/cloud.js",
   "assets/js/core/controls.js",
   "assets/js/core/cosmetics.js",
   "assets/js/core/dom.js",
@@ -67,6 +68,9 @@ const PRECACHE = [
   "assets/js/core/utils.js",
   "assets/js/core/week.js",
   "assets/js/core/worlds.js",
+  "assets/js/game/config.js",
+  "assets/js/game/controls.js",
+  "assets/js/game/sfx.js",
   "assets/js/pages/announcements.js",
   "assets/js/pages/friends.js",
   "assets/js/pages/game.js",

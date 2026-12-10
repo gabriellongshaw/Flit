@@ -3,10 +3,6 @@ name: Release
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - '*.md'
-      - '.github/**'
-      - 'scripts/**'
   workflow_dispatch:
     inputs:
       mode:
@@ -32,7 +28,7 @@ on:
           - patch
       above:
         description: For the remove-announcements modes, delete release announcements for versions above this one
-        default: 0.4.0
+        default: 1.17.0
       count:
         description: How many of the latest releases to announce or refresh (a number, or all)
         default: all
@@ -55,11 +51,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: git pull --rebase -q origin "${GITHUB_REF_NAME}" || true
       - name: Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          FLIT_API_URL: ${{ vars.FLIT_API_URL }}
           RELEASE_SECRET: ${{ secrets.RELEASE_SECRET }}
           MODE: ${{ inputs.mode }}
           COUNT: ${{ inputs.count }}
@@ -67,13 +63,13 @@ jobs:
           BUMP: ${{ inputs.bump }}
         run: |
           case "$MODE" in
-            backfill) node scripts/release.mjs --backfill ;;
-            refresh) node scripts/release.mjs --backfill --refresh && node scripts/release.mjs --announce --refresh --count="$COUNT" ;;
-            announce) node scripts/release.mjs --announce --count="$COUNT" ;;
-            dry-run) node scripts/release.mjs --dry ;;
-            remove-announcements-dry-run) node scripts/remove-announcements.mjs --above="$ABOVE" ;;
-            remove-announcements) node scripts/remove-announcements.mjs --above="$ABOVE" --yes ;;
-            *) node scripts/release.mjs ${BUMP:+--bump=$BUMP} ;;
+            backfill) node scripts/platform/release.mjs --backfill ;;
+            refresh) node scripts/platform/release.mjs --backfill --refresh && node scripts/platform/release.mjs --announce --refresh --count="$COUNT" ;;
+            announce) node scripts/platform/release.mjs --announce --count="$COUNT" ;;
+            dry-run) node scripts/platform/release.mjs --dry ;;
+            remove-announcements-dry-run) node scripts/platform/remove-announcements.mjs --above="$ABOVE" ;;
+            remove-announcements) node scripts/platform/remove-announcements.mjs --above="$ABOVE" --yes ;;
+            *) node scripts/platform/release.mjs ${BUMP:+--bump=$BUMP} ;;
           esac
       - name: Publish version
         if: inputs.mode == '' || inputs.mode == 'release'

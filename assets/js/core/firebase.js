@@ -1,24 +1,26 @@
+import { GAME } from '../game/config.js';
+import { CLOUD } from './cloud.js';
+
 let cached = null;
 
-const firebaseConfig = {
-  apiKey: "AIzaSyDs5M-D_3MmCjj2CbeiCdpmlTTR-IHzE10",
-  authDomain: "flit-ea05c.firebaseapp.com",
-  projectId: "flit-ea05c",
-  storageBucket: "flit-ea05c.firebasestorage.app",
-  messagingSenderId: "469473343903",
-  appId: "1:469473343903:web:0fc8816ab0738032bfa5aa",
-  measurementId: "G-XDLSJ6RKK5"
-};
+const SDK = 'https://www.gstatic.com/firebasejs/10.5.2';
 
 export function loadFirebase() {
+  if (window.__gameRedirect) return new Promise(() => {});
   if (!cached) {
     cached = (async () => {
-      const [appMod, authMod] = await Promise.all([
-        import('https://www.gstatic.com/firebasejs/10.5.2/firebase-app.js'),
-        import('https://www.gstatic.com/firebasejs/10.5.2/firebase-auth.js')
+      const [appMod, authMod, fsMod] = await Promise.all([
+        import(`${SDK}/firebase-app.js`),
+        import(`${SDK}/firebase-auth.js`),
+        GAME.firestore ? import(`${SDK}/firebase-firestore.js`) : null
       ]);
-      const app = appMod.initializeApp(firebaseConfig, 'flit');
-      return { auth: authMod.getAuth(app), authMod };
+      const app = appMod.initializeApp(CLOUD.firebase)
+      const cloud = { auth: authMod.getAuth(app), authMod };
+      if (fsMod) {
+        cloud.db = fsMod.getFirestore(app);
+        cloud.fsMod = fsMod;
+      }
+      return cloud;
     })();
     cached.catch(() => {
       cached = null;

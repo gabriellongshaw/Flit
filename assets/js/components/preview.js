@@ -24,7 +24,6 @@ function setup(canvas) {
   return { ctx, w, h };
 }
 
-// Draws a still of someone's bird in front of a pillar and their world.
 export function drawBirdTo(canvas, base, look, { scene, time = 0 } = {}) {
   const view = setup(canvas);
   if (!view) return;

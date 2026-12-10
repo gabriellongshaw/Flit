@@ -1,21 +1,20 @@
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
-import { cert, getApps, initializeApp } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
-import { FieldValue, getFirestore } from 'firebase-admin/firestore';
+import { FieldValue } from 'firebase-admin/firestore';
+import { GAME } from '../assets/js/game/config.js';
 import { DEFAULT_EQUIPPED, DEFAULT_OWNED, findItem, kindOf } from '../assets/js/core/cosmetics.js';
 import { weekKey } from '../assets/js/core/week.js';
 import { cleanPrivacy, defaultPrivacy } from '../assets/js/core/privacy.js';
 import { allQuests, applyRun, cleanQuests, freshQuests, isClaimed, markClaimed, progressOf } from '../assets/js/core/quests.js';
 import { USERNAME, cleanDisplayName, createSocial, pickPhoto, profileFixups, validPhoto } from '../server/social.js';
 import { createAnnouncements } from '../server/announcements.js';
-import { createPolls, isAdmin } from '../server/polls.js';
+import { createPolls } from '../server/polls.js';
+import { CLOUD } from '../assets/js/core/cloud.js';
+import { createPeople, IDENTITY } from '../server/people.js';
+import { Fail, PHOTO_MODES, cleanPhoto, createDispatcher, createHandler, createRunTokens, shortName, whole } from '../server/runtime.js';
 
-export { USERNAME, cleanDisplayName };
+export { USERNAME, cleanDisplayName, shortName };
 
-const ORIGINS = ['https://flit-tau.vercel.app', 'https://gabriellongshaw.co.uk', 'https://www.gabriellongshaw.co.uk'];
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || '';
 const RELEASE_SECRET = process.env.RELEASE_SECRET || '';
-const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 
 const MIN_RUN_SECONDS = 2;
 const MAX_RUN_SECONDS = 3600;
@@ -26,18 +25,6 @@ const FLAPS_PER_SECOND = 14;
 const PAGE = 25;
 
 const ANON_ACTIONS = new Set(['syncProfile', 'startRun', 'submitRun', 'claimQuest', 'buyItem', 'equipItem', 'getBoard', 'viewProfile', 'listPosts', 'listReplies', 'listAnnouncements']);
-
-const PHOTO_MODES = ['google', 'custom', 'none'];
-
-class Fail extends Error {
-  constructor(status, code) {
-    super(code);
-    this.status = status;
-    this.code = code;
-  }
-}
-
-const whole = v => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
 
 const defaults = () => ({
   coins: 0,
@@ -109,21 +96,6 @@ const view = p => ({
   privacy: p.privacy
 });
 
-const cleanPhoto = v => {
-  try {
-    return typeof v === 'string' && new URL(v).protocol === 'https:' ? v : null;
-  } catch {
-    return null;
-  }
-};
-
-export const shortName = full => {
-  const parts = typeof full === 'string' ? full.replace(/[\u0000-\u001f\u007f]/g, '').trim().split(/\s+/).filter(Boolean) : [];
-  if (!parts.length) return 'Player';
-  const first = parts[0].slice(0, 16);
-  return parts.length === 1 ? first : `${first} ${[...parts[parts.length - 1]][0].toUpperCase()}.`;
-};
-
 export function cleanRun(data) {
   const src = data && typeof data === 'object' ? data : {};
   const read = v => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : null);
@@ -145,29 +117,19 @@ export function checkRun(run, elapsed) {
 }
 
 export function createApi({ db, verify, secret, now = () => Date.now(), adminEmail = ADMIN_EMAIL, releaseSecret = RELEASE_SECRET }) {
-  const profileRef = uid => db.doc(`flitProfiles/${uid}`);
-  const allTimeRef = uid => db.doc(`flitBoard/${uid}`);
-  const weekRef = (week, uid) => db.doc(`flitWeeks/${week}/entries/${uid}`);
+  const people = createPeople({ db, game: GAME });
+  const profileRef = people.profileRef;
+  const allTimeRef = uid => db.doc(`${GAME.id}Board/${uid}`);
+  const weekRef = (week, uid) => db.doc(`${GAME.id}Weeks/${week}/entries/${uid}`);
   const boardName = (user, profile) => profile.username || profile.displayName || user.name;
   const boardPhoto = (user, profile) => (profile.privacy.photo === 'public' ? pickPhoto({ photoMode: profile.photoMode, photoData: profile.photoData, photo: cleanPhoto(user.photo) }) : null);
   const entry = (name, score, photo) => ({ name: shortName(name), score, photo, updatedAt: FieldValue.serverTimestamp() });
 
-  const sign = (uid, started) => createHmac('sha256', secret()).update(`${uid}.${started}`).digest('hex');
-
-  function readToken(uid, token) {
-    const parts = typeof token === 'string' ? token.split('.') : [];
-    if (parts.length !== 3 || parts[0] !== uid) return null;
-    const started = Number(parts[1]);
-    if (!Number.isSafeInteger(started) || started > now() + 1000) return null;
-    const want = Buffer.from(sign(uid, started));
-    const got = Buffer.from(parts[2]);
-    if (want.length !== got.length || !timingSafeEqual(want, got)) return null;
-    return started;
-  }
+  const tokens = createRunTokens({ secret, now });
 
   async function load(tx, uid) {
-    const snap = await tx.get(profileRef(uid));
-    if (!snap.exists) throw new Fail(409, 'no-profile');
+    const snap = await people.read(tx, uid);
+    if (!snap.hasProfile) throw new Fail(409, 'no-profile');
     return sanitize(snap.data());
   }
 
@@ -186,7 +148,7 @@ export function createApi({ db, verify, secret, now = () => Date.now(), adminEma
     return results.every(r => r.status === 'fulfilled');
   }
 
-  const social = createSocial({ db, profileRef, load, sanitize, view, Fail, publish, now });
+  const social = createSocial({ db, game: GAME, people, load, sanitize, view, Fail, publish, now });
 
   const republish = run => async (user, body) => {
     const out = await run(user, body);
@@ -195,8 +157,8 @@ export function createApi({ db, verify, secret, now = () => Date.now(), adminEma
     return out;
   };
 
-  const polls = createPolls({ db, load, Fail, now });
-  const { publishRelease, removeReleases, ...announcements } = createAnnouncements({ db, Fail, now });
+  const polls = createPolls({ db, game: GAME, people, load, Fail, now });
+  const { publishRelease, removeReleases, ...announcements } = createAnnouncements({ db, game: GAME, Fail, now });
 
   const actions = {
     ...social,
@@ -208,14 +170,17 @@ export function createApi({ db, verify, secret, now = () => Date.now(), adminEma
 
     async syncProfile(user) {
       const profile = await db.runTransaction(async tx => {
-        const ref = profileRef(user.uid);
-        const snap = await tx.get(ref);
+        const snap = await people.read(tx, user.uid);
         const raw = snap.exists ? snap.data() : null;
         const current = sanitize(raw);
         const photo = cleanPhoto(user.photo);
         const fix = profileFixups(raw, photo);
-        if (!snap.exists) tx.set(ref, { ...current, name: shortName(user.name), photo, displayLower: null, updatedAt: FieldValue.serverTimestamp() });
-        else if (Object.keys(fix).length) tx.update(ref, fix);
+        if (!snap.hasProfile) {
+          const data = { ...current, updatedAt: FieldValue.serverTimestamp() };
+          if (!snap.exists) Object.assign(data, { name: shortName(user.name), photo, displayLower: null });
+          else for (const key of IDENTITY) delete data[key];
+          people.write(tx, user.uid, data, { create: true });
+        } else if (Object.keys(fix).length) people.write(tx, user.uid, fix);
         return current;
       });
       await publish(user, profile);
@@ -224,12 +189,12 @@ export function createApi({ db, verify, secret, now = () => Date.now(), adminEma
 
     async startRun(user) {
       const started = now();
-      return { runId: `${user.uid}.${started}.${sign(user.uid, started)}` };
+      return { runId: tokens.issue(user.uid, started) };
     },
 
     async submitRun(user, body) {
       const run = cleanRun(body);
-      const started = readToken(user.uid, body.runId);
+      const started = tokens.read(user.uid, body.runId);
       if (!run || !started) throw new Fail(400, 'run');
       const out = await db.runTransaction(async tx => {
         const profile = await load(tx, user.uid);
@@ -312,7 +277,7 @@ export function createApi({ db, verify, secret, now = () => Date.now(), adminEma
 
     async getBoard(user, body) {
       const week = body.scope === 'all' ? null : weekKey(now());
-      const col = week ? db.collection(`flitWeeks/${week}/entries`) : db.collection('flitBoard');
+      const col = week ? db.collection(`${GAME.id}Weeks/${week}/entries`) : db.collection(`${GAME.id}Board`);
       const snap = await col.orderBy('score', 'desc').limit(PAGE).get();
       const entries = snap.docs.map(d => {
         const data = d.data();
@@ -337,69 +302,7 @@ export function createApi({ db, verify, secret, now = () => Date.now(), adminEma
     }
   };
 
-  const digest = value => createHash('sha256').update(String(value)).digest();
-  const releaseAllowed = token => !!releaseSecret && !!token && timingSafeEqual(digest(token), digest(releaseSecret));
-
-  return async function handle(token, body) {
-    if (body && (body.action === 'publishRelease' || body.action === 'removeReleases')) {
-      if (!releaseAllowed(token)) throw new Fail(403, 'secret');
-      return body.action === 'publishRelease' ? publishRelease(body) : removeReleases(body);
-    }
-    const user = await verify(token);
-    if (!user) throw new Fail(401, 'auth');
-    const run = body && typeof body.action === 'string' && Object.hasOwn(actions, body.action) ? actions[body.action] : null;
-    if (!run) throw new Fail(400, 'action');
-    if (user.anon && !ANON_ACTIONS.has(body.action)) throw new Fail(403, 'signin');
-    return run({ ...user, admin: isAdmin(user, adminEmail) }, body);
-  };
+  return createDispatcher({ actions, anonActions: ANON_ACTIONS, verify, adminEmail, releaseSecret, releases: { publishRelease, removeReleases } });
 }
 
-let handle = null;
-let account = null;
-
-function setup() {
-  if (handle) return handle;
-  account = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}');
-  if (!getApps().length) initializeApp({ credential: cert(account) });
-  handle = createApi({
-    db: getFirestore(),
-    secret: () => account.private_key,
-    verify: async token => {
-      try {
-        const decoded = await getAuth().verifyIdToken(token);
-        const provider = decoded.firebase ? decoded.firebase.sign_in_provider : null;
-        return { uid: decoded.uid, name: decoded.name || null, photo: decoded.picture || null, anon: provider === 'anonymous', email: decoded.email || null, verified: decoded.email_verified === true, provider };
-      } catch {
-        return null;
-      }
-    }
-  });
-  return handle;
-}
-
-function cors(req, res) {
-  const origin = req.headers.origin;
-  if (origin && (ORIGINS.includes(origin) || LOCAL.test(origin))) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Vary', 'Origin');
-  }
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
-  res.setHeader('Access-Control-Max-Age', '86400');
-}
-
-export default async function handler(req, res) {
-  cors(req, res);
-  if (req.method === 'OPTIONS') return res.status(204).end();
-  if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
-  const header = req.headers.authorization || '';
-  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
-  try {
-    const out = await setup()(token, req.body && typeof req.body === 'object' ? req.body : {});
-    return res.status(200).json(out);
-  } catch (e) {
-    if (e instanceof Fail) return res.status(e.status).json({ error: e.code });
-    console.error(e);
-    return res.status(500).json({ error: 'server' });
-  }
-}
+export default createHandler({ origins: [...CLOUD.origins, ...(GAME.origins || [])], createApi });

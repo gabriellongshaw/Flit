@@ -1,4 +1,5 @@
-import { ACTIONS, KEY_SLOTS, PAD_SLOTS, controls, keyName, padName } from '../core/controls.js';
+import { ACTIONS, KEY_SLOTS, PAD_SLOTS, TOUCH_SCHEMES, controls, keyName, padName } from '../core/controls.js';
+import { PAD_NOTE, TOUCH_NOTE, TOUCH_ROWS } from '../game/controls.js';
 import { audio } from '../core/audio.js';
 import { hideToast, showToast } from './account.js';
 
@@ -47,6 +48,38 @@ function nextPadButton(cancelled) {
   });
 }
 
+function touchRow({ mode, label, hint }) {
+  const row = el('div', 'controls-row controls-touch-row');
+  const name = el('div', 'controls-name');
+  name.append(el('span', '', label), el('small', '', hint));
+  const options = TOUCH_SCHEMES[mode];
+  const segment = el('div', 'sound-segment controls-segment');
+  segment.setAttribute('role', 'radiogroup');
+  segment.setAttribute('aria-label', `${label} touch controls`);
+  segment.append(el('span', 'sound-pill'));
+  const buttons = options.map(({ key, label: text }) => {
+    const b = el('button', 'sound-segment-btn', text);
+    b.type = 'button';
+    b.dataset.silent = '';
+    b.setAttribute('role', 'radio');
+    b.addEventListener('click', () => {
+      b.blur();
+      if (controls.setTouch(mode, key)) audio.sfx('toggle');
+    });
+    segment.appendChild(b);
+    return { key, b };
+  });
+  const render = () =>
+    buttons.forEach(({ key, b }, i) => {
+      const on = controls.touch(mode) === key;
+      b.setAttribute('aria-checked', String(on));
+      if (on) segment.style.setProperty('--i', i);
+    });
+  render();
+  row.append(name, segment);
+  return { row, render };
+}
+
 export function createControlsEditor() {
   ensureStyles();
   const root = el('div', 'controls-editor');
@@ -55,6 +88,13 @@ export function createControlsEditor() {
   let capture = null;
   let dead = false;
 
+  const touchHead = el('h3', 'controls-head', 'Touchscreen');
+  const touchList = el('div', 'controls-list');
+  const touchRows = TOUCH_ROWS.map(touchRow);
+  touchRows.forEach(({ row }) => touchList.appendChild(row));
+  const touchNote = el('p', 'controls-note', TOUCH_NOTE);
+  const syncTouch = () => touchRows.forEach(({ render: r }) => r());
+  const unsubscribe = controls.subscribe(syncTouch);
 
   const inDialog = () => !!document.querySelector('.controls-overlay');
   const notify = text => showToast(text, { duration: 2600, top: inDialog() });
@@ -128,8 +168,10 @@ export function createControlsEditor() {
       row.append(name, slots);
       padList.appendChild(row);
     }
-    const fixed = el('p', 'controls-note', 'Pushing the left stick up also flaps. In menus the D-pad moves, A selects and B goes back.');
+    const fixed = el('p', 'controls-note', PAD_NOTE);
     body.append(keyHead, keyList, padHead, padNote, padList, fixed);
+    if (TOUCH_ROWS.length) body.append(touchHead, touchList, touchNote);
+    if (TOUCH_ROWS.length) syncTouch();
     if (keep) {
       const again = body.querySelector(`[data-id="${keep}"]`);
       if (again) again.focus();
@@ -233,6 +275,7 @@ export function createControlsEditor() {
       dead = true;
       if (capture && capture.stop) capture.stop();
       endCapture();
+      unsubscribe();
       window.removeEventListener('gamepadconnected', onPad);
       window.removeEventListener('gamepaddisconnected', onPad);
     }
@@ -242,7 +285,7 @@ export function createControlsEditor() {
 export function openControls() {
   if (open) return;
   open = true;
-  document.dispatchEvent(new CustomEvent('flit:controls-open'));
+  document.dispatchEvent(new CustomEvent('game:controls-open'));
   const returnTo = document.activeElement;
 
   const overlay = el('div', 'controls-overlay');

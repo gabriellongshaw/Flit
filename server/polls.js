@@ -56,13 +56,13 @@ export function isAdmin(user, email) {
 
 const whole = v => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
 
-export function createPolls({ db, load, Fail, now }) {
-  const posts = () => db.collection('flitPolls');
-  const postRef = id => db.doc(`flitPolls/${id}`);
-  const voteRef = (id, uid) => db.doc(`flitPolls/${id}/votes/${uid}`);
+export function createPolls({ db, game, people: peopleLayer, load, Fail, now }) {
+  const posts = () => db.collection(`${game.id}Polls`);
+  const postRef = id => db.doc(`${game.id}Polls/${id}`);
+  const voteRef = (id, uid) => db.doc(`${game.id}Polls/${id}/votes/${uid}`);
   const repliesOf = id => postRef(id).collection('replies');
-  const replyRef = (id, replyId) => db.doc(`flitPolls/${id}/replies/${replyId}`);
-  const logRef = uid => db.doc(`flitReplyLog/${uid}`);
+  const replyRef = (id, replyId) => db.doc(`${game.id}Polls/${id}/replies/${replyId}`);
+  const logRef = uid => db.doc(`${game.id}ReplyLog/${uid}`);
 
   const validId = value => typeof value === 'string' && POST_ID.test(value);
 
@@ -181,11 +181,11 @@ export function createPolls({ db, load, Fail, now }) {
       if (post.kind !== 'poll') throw new Fail(400, 'kind');
       const votes = await postRef(id).collection('votes').orderBy('at', 'asc').limit(LIMITS.voters).get();
       const rows = votes.docs.map(doc => ({ uid: doc.id, option: doc.data().option, at: whole(doc.data().at) }));
-      const people = rows.length ? await db.getAll(...rows.map(row => db.doc(`flitProfiles/${row.uid}`))) : [];
+      const found = await peopleLayer.getMany(rows.map(row => row.uid));
       const groups = post.options.map(text => ({ text, voters: [] }));
       rows.forEach((row, i) => {
         if (!Number.isInteger(row.option) || row.option < 0 || row.option >= groups.length) return;
-        const data = people[i].exists ? people[i].data() : {};
+        const data = found[i].exists ? found[i].data() : {};
         const username = typeof data.username === 'string' && data.username ? `@${data.username}` : null;
         const display = typeof data.displayName === 'string' && data.displayName ? data.displayName : null;
         const name = username && display ? `${display} (${username})` : username || display || 'Unnamed player';

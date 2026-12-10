@@ -2,7 +2,10 @@
   var script = document.currentScript;
   if (!script || !script.src || window.top !== window.self) return;
 
-  var BARE = 'flit:bare';
+  var html = document.documentElement;
+  var ID = html.getAttribute('data-game') || 'game';
+  var NAME = html.getAttribute('data-name') || 'Game';
+  var BARE = ID + ':bare';
   var root = new URL('../../../', script.src);
 
   function bare() {
@@ -23,7 +26,7 @@
       return;
     }
     var to = location.pathname + location.search + location.hash;
-    window.__flitRedirect = true;
+    window.__gameRedirect = true;
     location.replace(new URL('shell.html', root).href + '?to=' + encodeURIComponent(to));
     return;
   }
@@ -62,7 +65,7 @@
     }
     if (href === 'about:blank') return;
     lastGood = href;
-    document.title = title || 'Flit';
+    document.title = title || NAME;
     try {
       history.replaceState(null, '', href);
     } catch (e) {}
@@ -77,7 +80,7 @@
 
   import('./audio.js')
     .then(function (m) {
-      window.__flitAudio = m.audio;
+      window.__gameAudio = m.audio;
     })
     .catch(function () {})
     .then(start);

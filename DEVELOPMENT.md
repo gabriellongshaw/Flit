@@ -1,5 +1,7 @@
 # Developing Flit
 
+> Flit is one game of the arcade. Accounts, friends, polls, announcements, settings, the shared styling and the server runtime come from the **platform** repository and are copied into this one (see "The platform" below). Everything else in this file is about Flit itself.
+
 Notes for running and changing the game.
 
 ## Running locally
@@ -89,3 +91,13 @@ The service worker precaches every shipped file, serves pages network first and 
 ## Removing release announcements
 
 The release workflow has `remove-announcements-dry-run` and `remove-announcements` modes that delete release announcements above a given version, for cleaning up after a bad backfill.
+
+## The platform
+
+Shared code is copied into this repository by `npm run platform` and recorded in `platform.lock.json` (version, commit and a hash of every file). It is committed here, so this game always builds from its own history and nothing is fetched at deploy time.
+
+- Do not edit synced files (`assets/js/core/*` and the other shared modules, `server/`, the shared pages, `scripts/platform/`). `npm test` fails if you do. Make the change in the platform repo and update.
+- `npm run platform` re-syncs the pinned version. `npm run platform -- --latest` moves to the newest release. `npm run platform -- --from ../arcade-platform` uses a local checkout while you work on both.
+- To take over a shared file, add its path to `ejected` in `assets/js/game/config.js` and edit it. It is yours from then on and no longer updated.
+- Colours, copy, firebase flags and metadata come from `assets/js/game/config.js`. The Firebase project is shared by every game and set in `assets/js/core/cloud.js`.
+- After adding or changing any file a player downloads, run `npm run sw` (CI checks it).

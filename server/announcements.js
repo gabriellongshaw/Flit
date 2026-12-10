@@ -37,9 +37,9 @@ export function cleanAnnouncement(body) {
   };
 }
 
-export function createAnnouncements({ db, Fail, now }) {
-  const items = () => db.collection('flitAnnouncements');
-  const itemRef = id => db.doc(`flitAnnouncements/${id}`);
+export function createAnnouncements({ db, game, Fail, now }) {
+  const items = () => db.collection(`${game.id}Announcements`);
+  const itemRef = id => db.doc(`${game.id}Announcements/${id}`);
 
   const shape = (id, raw) => {
     const data = raw && typeof raw === 'object' ? raw : {};
@@ -116,7 +116,7 @@ export function createAnnouncements({ db, Fail, now }) {
 
     async publishRelease(body) {
       if (!body || typeof body.version !== 'string' || !VERSION.test(body.version)) throw new Fail(400, 'announcement');
-      const post = cleanAnnouncement({ tag: 'update', title: body.title || `Flit ${body.version}`, body: body.body, pinned: false });
+      const post = cleanAnnouncement({ tag: 'update', title: body.title || `${game.name} ${body.version}`, body: body.body, pinned: false });
       if (!post) throw new Fail(400, 'announcement');
       const ref = itemRef(releaseId(body.version));
       const snap = await ref.get();

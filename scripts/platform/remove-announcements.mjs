@@ -1,17 +1,20 @@
-const apiUrl = process.env.FLIT_API_URL || '';
-const secret = process.env.RELEASE_SECRET || '';
+import { loadConfig } from './lib.mjs';
+
 const args = process.argv.slice(2);
+const GAME = await loadConfig(process.cwd());
+const apiUrl = process.env.GAME_API_URL || GAME.apiUrl;
+const secret = process.env[`${GAME.id.toUpperCase()}_RELEASE_SECRET`] || process.env.RELEASE_SECRET || '';
 const apply = args.includes('--yes');
 const aboveArg = args.find(arg => arg.startsWith('--above='));
 const above = aboveArg ? aboveArg.slice(8).replace(/^v/, '') : '';
 const versions = args.filter(arg => /^v?\d+\.\d+\.\d+$/.test(arg)).map(arg => arg.replace(/^v/, ''));
 
 if (!apiUrl || !secret) {
-  console.error('FLIT_API_URL and RELEASE_SECRET must be set.');
+  console.error('RELEASE_SECRET (or <GAME>_RELEASE_SECRET) must be set.');
   process.exit(1);
 }
 if (!above && !versions.length) {
-  console.error('Usage: node scripts/remove-announcements.mjs --above=1.17.0 [--yes]  or  node scripts/remove-announcements.mjs 9.0.0 10.0.0 [--yes]');
+  console.error('Usage: node scripts/platform/remove-announcements.mjs --above=1.17.0 [--yes]  or  node scripts/platform/remove-announcements.mjs 9.0.0 10.0.0 [--yes]');
   process.exit(1);
 }
 

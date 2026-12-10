@@ -1,7 +1,8 @@
 import { profile } from '../core/profile.js';
-import { ITEMS, resolveLook } from '../core/cosmetics.js';
+import { GAME } from '../game/config.js';
+import { ITEMS } from '../core/cosmetics.js';
 import { readPalette, onThemeChange, detectTouch, isDark } from '../core/theme.js';
-import { drawBirdTo, createScene } from '../components/preview.js';
+import { createLookScene, drawLookTo } from '../components/look.js';
 import { mountAccount, showToast, signInFlow } from '../components/account.js';
 import { makeAvatar } from '../components/avatar.js';
 import { initPageFadeIn, navigateBack } from '../core/transition.js';
@@ -26,7 +27,7 @@ const PRIVACY_ROWS = [
   { key: 'profile', title: 'Profile', desc: 'Who can open your profile, including guests', labels: PROFILE_LABELS },
   { key: 'photo', title: 'Profile photo', desc: 'Public also shows it on the leaderboards', labels: PHOTO_LABELS },
   { key: 'stats', title: 'Stats', desc: 'Best score, runs, items and friend count', labels: LEVEL_LABELS },
-  { key: 'look', title: 'Appearance', desc: 'Your bird colour, hat, pillars and world', labels: LEVEL_LABELS },
+  { key: 'look', title: 'Appearance', desc: GAME.copy.lookDesc, labels: LEVEL_LABELS },
   { key: 'requests', title: 'Friend requests', desc: 'Who can send you a request', labels: REQUEST_LABELS }
 ];
 
@@ -344,16 +345,16 @@ document.addEventListener('DOMContentLoaded', () => {
     card.className = 'friend-card player-look';
     lookCanvas = document.createElement('canvas');
     lookCanvas.setAttribute('role', 'img');
-    lookCanvas.setAttribute('aria-label', 'Bird look');
+    lookCanvas.setAttribute('aria-label', GAME.copy.lookAria);
     card.appendChild(lookCanvas);
-    lookScene = createScene(resolveLook(person.look.equipped).world, isDark());
+    lookScene = createLookScene(person.look.equipped, isDark());
     requestAnimationFrame(drawLook);
     return card;
   }
 
   function drawLook() {
     if (!lookCanvas || !person || !person.look || !lookCanvas.isConnected) return;
-    drawBirdTo(lookCanvas, palette, resolveLook(person.look.equipped), { scene: lookScene });
+    drawLookTo(lookCanvas, palette, person.look.equipped, lookScene);
   }
 
   function lockedNote() {
@@ -641,7 +642,7 @@ document.addEventListener('DOMContentLoaded', () => {
   onThemeChange(() => {
     palette = readPalette();
     if (person && person.look) {
-      lookScene = createScene(resolveLook(person.look.equipped).world, isDark());
+      lookScene = createLookScene(person.look.equipped, isDark());
       drawLook();
     }
   });

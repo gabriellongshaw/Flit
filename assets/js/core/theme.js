@@ -5,7 +5,9 @@ const VARS = {
   scarf: '--scarf',
   hazard: '--hazard',
   hazardDark: '--hazard-dark',
-  hazardLight: '--hazard-light'
+  hazardLight: '--hazard-light',
+  coin: '--coin',
+  coinDark: '--coin-dark'
 };
 
 export function readPalette() {

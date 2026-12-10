@@ -220,7 +220,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   showCoins(0);
   onThemeChange(() => game.setPalette());
-  document.addEventListener('flit:controls-open', () => {
+  document.addEventListener('game:controls-open', () => {
     if (counting) cancelCountdown();
     else pauseGame();
   });

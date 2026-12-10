@@ -92,7 +92,6 @@ const FIX_VERB = /^(?:fix|fixes|fixed|fixing|resolve|resolves|resolved|correct|c
 
 const lowerFirst = text => (/^[A-Z][a-z]/.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text);
 
-
 const BREAKS = [' and ', ', ', ' with ', ' so ', ' when ', ' but ', ' while ', ' instead of ', ' to '];
 
 function short(text) {
@@ -135,8 +134,8 @@ function entries(list) {
   return fixes.map((text, i) => ({ text: i ? lowerFirst(text) : `Fixed ${lowerFirst(text)}`, count: 1 }));
 }
 
-export function headline(version, list, fallback) {
-  const prefix = `Flit ${version.slice(1)}`;
+export function headline(version, list, fallback, product = 'Release') {
+  const prefix = `${product} ${version.slice(1)}`;
   if (fallback) return clip(`${prefix}: ${capital(fallback)}`, TITLE_MAX);
   const all = entries(list).map(e => e.text);
   if (!all.length) {
@@ -175,8 +174,8 @@ export function playerNotes(list, written = null) {
   return lines.map(line => `${BULLET}${line}`).join('\n').slice(0, 1500);
 }
 
-export function playerTitle(version, list, written = null, curated = '') {
-  const prefix = `Flit ${version.slice(1)}`;
+export function playerTitle(version, list, written = null, curated = '', product = 'Release') {
+  const prefix = `${product} ${version.slice(1)}`;
   const chosen = (written && written.title) || curated;
   if (chosen) return clip(`${prefix}: ${capital(chosen)}`, TITLE_MAX);
   const feats = list.some(c => c.type === 'feat' && visible(c));

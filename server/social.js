@@ -4,7 +4,7 @@ import { FIELDS, REQUEST_LEVELS, canSee, cleanPrivacy, levelsFor } from '../asse
 
 export const USERNAME = /^[a-z0-9_]{3,16}$/;
 
-const RESERVED = new Set(['admin', 'administrator', 'flit', 'dev', 'developer', 'gabriel', 'moderator', 'mod', 'official', 'staff', 'support', 'system', 'owner']);
+const RESERVED = ['admin', 'administrator', 'dev', 'developer', 'gabriel', 'moderator', 'mod', 'official', 'staff', 'support', 'system', 'owner'];
 const MAX_FRIENDS = 50;
 const MAX_PENDING = 30;
 const MAX_FAVOURITES = 10;
@@ -59,11 +59,13 @@ export function pickPhoto(data) {
   return null;
 }
 
-export function createSocial({ db, profileRef, load, sanitize, view, Fail, publish, now }) {
-  const nameRef = key => db.doc(`flitUsernames/${key}`);
-  const entries = uid => db.collection(`flitFriends/${uid}/entries`);
-  const entryRef = (uid, other) => db.doc(`flitFriends/${uid}/entries/${other}`);
-  const gifts = uid => db.collection(`flitGifts/${uid}/items`);
+export function createSocial({ db, game, people, load, sanitize, view, Fail, publish, now, reservedNames = [] }) {
+  const reserved = new Set([...RESERVED, game.id, ...reservedNames]);
+  const profileRef = people.profileRef;
+  const nameRef = key => db.doc(`usernames/${key}`);
+  const entries = uid => db.collection(`friends/${uid}/entries`);
+  const entryRef = (uid, other) => db.doc(`friends/${uid}/entries/${other}`);
+  const gifts = uid => db.collection(`${game.id}Gifts/${uid}/items`);
 
   const card = (uid, snap, relation = null) => {
     const data = snap && snap.exists ? snap.data() : {};
@@ -82,7 +84,7 @@ export function createSocial({ db, profileRef, load, sanitize, view, Fail, publi
 
   async function cards(uids, relationOf = () => null) {
     if (!uids.length) return new Map();
-    const snaps = await db.getAll(...uids.map(profileRef));
+    const snaps = await people.getMany(uids);
     return new Map(snaps.map((snap, i) => [uids[i], card(uids[i], snap, relationOf(uids[i]))]));
   }
 
@@ -101,10 +103,10 @@ export function createSocial({ db, profileRef, load, sanitize, view, Fail, publi
       const name = typeof body.username === 'string' ? body.username.trim().toLowerCase() : '';
       if (!USERNAME.test(name)) throw new Fail(400, 'username');
       const key = name;
-      if (RESERVED.has(key)) throw new Fail(409, 'taken');
+      if (reserved.has(key)) throw new Fail(409, 'taken');
       const profile = await db.runTransaction(async tx => {
-        const profileSnap = await tx.get(profileRef(user.uid));
-        if (!profileSnap.exists) throw new Fail(409, 'no-profile');
+        const profileSnap = await people.read(tx, user.uid);
+        if (!profileSnap.hasProfile) throw new Fail(409, 'no-profile');
         const keySnap = await tx.get(nameRef(key));
         if (keySnap.exists && keySnap.data().uid !== user.uid) throw new Fail(409, 'taken');
         const raw = profileSnap.data();
@@ -112,13 +114,13 @@ export function createSocial({ db, profileRef, load, sanitize, view, Fail, publi
         const me = sanitize(raw);
         if (old === name) return me;
         if (old && old.toLowerCase() === name) {
-          tx.update(profileRef(user.uid), { username: name, updatedAt: FieldValue.serverTimestamp() });
+          people.write(tx, user.uid, { username: name, updatedAt: FieldValue.serverTimestamp() });
           return { ...me, username: name };
         }
         if (old && now() - whole(raw.usernameAt) < NAME_COOLDOWN_MS) throw new Fail(429, 'cooldown');
         if (old) tx.delete(nameRef(old.toLowerCase()));
         tx.set(nameRef(key), { uid: user.uid });
-        tx.update(profileRef(user.uid), { username: name, usernameAt: now(), updatedAt: FieldValue.serverTimestamp() });
+        people.write(tx, user.uid, { username: name, usernameAt: now(), updatedAt: FieldValue.serverTimestamp() });
         return { ...me, username: name };
       });
       await publish(user, profile);
@@ -129,7 +131,7 @@ export function createSocial({ db, profileRef, load, sanitize, view, Fail, publi
       const name = cleanDisplayName(body.displayName);
       return db.runTransaction(async tx => {
         const profile = await load(tx, user.uid);
-        tx.update(profileRef(user.uid), { displayName: name, displayLower: name ? name.toLowerCase() : null, updatedAt: FieldValue.serverTimestamp() });
+        people.write(tx, user.uid, { displayName: name, displayLower: name ? name.toLowerCase() : null, updatedAt: FieldValue.serverTimestamp() });
         return { profile: view({ ...profile, displayName: name }) };
       });
     },
@@ -142,7 +144,7 @@ export function createSocial({ db, profileRef, load, sanitize, view, Fail, publi
         const profile = await load(tx, user.uid);
         const change = { photoMode: mode, updatedAt: FieldValue.serverTimestamp() };
         if (mode === 'custom') change.photoData = body.data;
-        tx.update(profileRef(user.uid), change);
+        people.write(tx, user.uid, change);
         return { profile: view({ ...profile, photoMode: mode, photoData: mode === 'custom' ? body.data : profile.photoData }) };
       });
     },
@@ -151,7 +153,7 @@ export function createSocial({ db, profileRef, load, sanitize, view, Fail, publi
       const on = !!body.on;
       return db.runTransaction(async tx => {
         const profile = await load(tx, user.uid);
-        tx.update(profileRef(user.uid), { searchable: on, updatedAt: FieldValue.serverTimestamp() });
+        people.write(tx, user.uid, { searchable: on, updatedAt: FieldValue.serverTimestamp() });
         return { profile: view({ ...profile, searchable: on }) };
       });
     },
@@ -161,8 +163,8 @@ export function createSocial({ db, profileRef, load, sanitize, view, Fail, publi
       if (q.length < 2) return { results: [] };
       const end = `${q}\uf8ff`;
       const [byUser, byName, mine] = await Promise.all([
-        db.collection('flitUsernames').where(FieldPath.documentId(), '>=', q).where(FieldPath.documentId(), '<', end).limit(SEARCH_FETCH).get(),
-        db.collection('flitProfiles').where('displayLower', '>=', q).where('displayLower', '<', end).limit(SEARCH_FETCH).get(),
+        db.collection('usernames').where(FieldPath.documentId(), '>=', q).where(FieldPath.documentId(), '<', end).limit(SEARCH_FETCH).get(),
+        db.collection('accounts').where('displayLower', '>=', q).where('displayLower', '<', end).limit(SEARCH_FETCH).get(),
         entries(user.uid).get()
       ]);
       const states = new Map(mine.docs.map(doc => [doc.id, doc.data().state]));
@@ -213,7 +215,7 @@ export function createSocial({ db, profileRef, load, sanitize, view, Fail, publi
           tx.get(entries(user.uid)),
           tx.get(entries(target)),
           tx.get(entryRef(user.uid, target)),
-          tx.get(profileRef(target))
+          people.read(tx, target)
         ]);
         if (!me.username) throw new Fail(409, 'no-username');
         if (!theirProfile.exists) throw new Fail(404, 'no-user');
@@ -292,7 +294,7 @@ export function createSocial({ db, profileRef, load, sanitize, view, Fail, publi
       if (!validUid(other) || other === user.uid) throw new Fail(400, 'uid');
       await db.runTransaction(async tx => {
         const [target, mine, theirs, all] = await Promise.all([
-          tx.get(profileRef(other)),
+          people.read(tx, other),
           tx.get(entryRef(user.uid, other)),
           tx.get(entryRef(other, user.uid)),
           tx.get(entries(user.uid))
@@ -331,7 +333,7 @@ export function createSocial({ db, profileRef, load, sanitize, view, Fail, publi
       return db.runTransaction(async tx => {
         const profile = await load(tx, user.uid);
         const privacy = { ...profile.privacy, ...change };
-        tx.update(profileRef(user.uid), { privacy, updatedAt: FieldValue.serverTimestamp() });
+        people.write(tx, user.uid, { privacy, updatedAt: FieldValue.serverTimestamp() });
         return { profile: view({ ...profile, privacy }) };
       });
     },
@@ -341,7 +343,7 @@ export function createSocial({ db, profileRef, load, sanitize, view, Fail, publi
       const self = target === user.uid;
       const guest = !!user.anon;
       const [snap, mine, theirs] = await Promise.all([
-        profileRef(target).get(),
+        people.get(target),
         self || guest ? null : entryRef(user.uid, target).get(),
         self ? null : entryRef(target, user.uid).get()
       ]);

@@ -1,3 +1,4 @@
+import { GAME } from '../game/config.js';
 import { loadFirebase } from './firebase.js';
 import { holdPage, swapPage } from './motion.js';
 import { cleanPrivacy, defaultPrivacy } from './privacy.js';
@@ -8,8 +9,8 @@ import { getBest, saveBest } from './storage.js';
 
 const PHOTO_MODES = ['google', 'custom', 'none'];
 
-const KEY = 'flit:profile';
-const API_URL = 'https://flit-tau.vercel.app/api/game';
+const KEY = `${GAME.id}:profile`;
+const API_URL = GAME.apiUrl;
 
 const listeners = new Set();
 const session = { status: 'loading', syncing: false, error: null };
@@ -211,7 +212,7 @@ async function runUser(user) {
     next = { ...sanitize(out.profile), uid: user.uid, anon: user.isAnonymous, name: cleanName(user.displayName), photo: cleanPhoto(user.photoURL) };
   } catch (e) {
     session.error = e && e.code ? 'server' : 'offline';
-    if (e && e.code) console.warn(`[flit] could not load your save: ${e.code}`);
+    if (e && e.code) console.warn(`[${GAME.id}] could not load your save: ${e.code}`);
   }
   const settle = () => {
     session.status = status;
@@ -340,7 +341,7 @@ export const profile = {
   async signIn() {
     if (!cloud) {
       const err = new Error('not ready');
-      err.code = 'flit/not-ready';
+      err.code = 'game/not-ready';
       throw err;
     }
     const { authMod, auth } = cloud;
@@ -361,7 +362,7 @@ export const profile = {
       if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') {
         if (window.top !== window.self) {
           try {
-            sessionStorage.setItem('flit:bare', '1');
+            sessionStorage.setItem(`${GAME.id}:bare`, '1');
             window.top.location.replace(window.location.href);
           } catch {}
           return;
@@ -428,7 +429,7 @@ export const profile = {
         return withRetry(() => call('submitRun', { runId, score, flaps }));
       })
       .then(out => {
-        if (out.rejected) console.warn(`[flit] run not saved: ${out.rejected}`);
+        if (out.rejected) console.warn(`[${GAME.id}] run not saved: ${out.rejected}`);
         if (state.uid === uid) applyServer(out.profile);
       })
       .catch(() => refresh());

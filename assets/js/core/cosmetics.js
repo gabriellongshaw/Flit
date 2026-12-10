@@ -63,6 +63,13 @@ export const PILLARS = [
 
 export const ITEMS = [...SKINS, ...HATS, ...PILLARS, ...WORLDS];
 
+export const GIFT_GROUPS = [
+  ['Colours', SKINS],
+  ['Hats', HATS],
+  ['Pillars', PILLARS],
+  ['Worlds', WORLDS]
+];
+
 export const KINDS = ['skin', 'hat', 'pillar', 'world'];
 
 export const DEFAULT_EQUIPPED = { skin: 'skin:coral', hat: 'hat:none', pillar: 'pillar:dusk', world: 'world:sunset' };

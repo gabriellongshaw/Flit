@@ -1,3 +1,4 @@
+import { GAME } from '../game/config.js';
 import { navigateTo } from '../core/transition.js';
 
 let pending = null;
@@ -18,7 +19,7 @@ export async function mountVersion(parent, { href = '', inline = false } = {}) {
   if (!version || parent.querySelector('.version-tag')) return;
   const el = document.createElement(href ? 'a' : 'span');
   el.className = inline ? 'credits-link version-tag' : 'version-tag';
-  el.textContent = inline ? `v${version}` : `Flit v${version}`;
+  el.textContent = inline ? `v${version}` : `${GAME.name} v${version}`;
   if (href) {
     el.href = href;
     el.addEventListener('click', event => {
