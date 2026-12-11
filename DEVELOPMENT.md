@@ -94,10 +94,11 @@ The release workflow has `remove-announcements-dry-run` and `remove-announcement
 
 ## The platform
 
-Shared code is copied into this repository by `npm run platform` and recorded in `platform.lock.json` (version, commit and a hash of every file). It is committed here, so this game always builds from its own history and nothing is fetched at deploy time.
+Shared code is not committed to this repository. Every deploy fetches it (`npm run build`, which Vercel runs through `vercel.json`) from the platform repo, so a new platform release reaches this game on its next deploy. The platform repo redeploys every game when a release is tagged. `platform.json` says which release: `"ref": "latest"` (the default), `"1"` for the newest 1.x.y only, or an exact tag like `"v1.2.0"` to pin. Set `PLATFORM_TOKEN` if the platform repo is private.
 
-- Do not edit synced files (`assets/js/core/*` and the other shared modules, `server/`, the shared pages, `scripts/platform/`). `npm test` fails if you do. Make the change in the platform repo and update.
-- `npm run platform` re-syncs the pinned version. `npm run platform -- --latest` moves to the newest release. `npm run platform -- --from ../arcade-platform` uses a local checkout while you work on both.
-- To take over a shared file, add its path to `ejected` in `assets/js/game/config.js` and edit it. It is yours from then on and no longer updated.
+- The fetched files are listed in the generated block at the end of `.gitignore` and recorded in `platform.lock.json` (version, commit, hash of each file). `npm start` and `npm test` fetch them the first time, so a fresh clone just works. Only `scripts/platform.mjs` (the fetcher), `platform.json` and `vercel.json` are committed.
+- Do not edit fetched files (`assets/js/core/*` and the other shared modules, `server/`, the shared pages, `scripts/platform/`, `sw.js`, `manifest.json`). `npm test` fails if you do, and the next deploy overwrites them. Make the change in the platform repo.
+- `npm run platform` fetches again. `npm run platform -- --from ../arcade-platform` uses a local checkout while you work on both. `npm run platform -- --check` shows what would change.
+- To take over a shared file, add its path to `ejected` in `assets/js/game/config.js` and commit it. It is yours from then on and no longer fetched.
 - Colours, copy, firebase flags and metadata come from `assets/js/game/config.js`. The Firebase project is shared by every game and set in `assets/js/core/cloud.js`.
-- After adding or changing any file a player downloads, run `npm run sw` (CI checks it).
+- The service worker (`sw.js`) is generated on every sync from the files a player downloads, so there is nothing to regenerate by hand. A weekly workflow runs the tests against the newest platform so a release that would break the next deploy shows up first.
