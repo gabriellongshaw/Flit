@@ -4,7 +4,7 @@ import { holdPage, swapPage } from './motion.js';
 import { cleanPrivacy, defaultPrivacy } from './privacy.js';
 import { DEFAULT_EQUIPPED, DEFAULT_OWNED, findItem, kindOf } from './cosmetics.js';
 import { allQuests, applyRun, cleanQuests, freshQuests, isClaimed, progressOf, readyCount, rollQuests } from './quests.js';
-import { weekKey } from './week.js';
+import { weekKey } from './quests.js';
 import { getBest, saveBest } from './storage.js';
 
 const PHOTO_MODES = ['google', 'custom', 'none'];

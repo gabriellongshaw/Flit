@@ -1,5 +1,5 @@
 import { profile } from '../core/profile.js';
-import { msUntilReset } from '../core/week.js';
+import { msUntilReset } from '../core/quests.js';
 import { mountAccount, signInFlow } from '../components/account.js';
 import { mountSound } from '../components/sound.js';
 import { detectTouch } from '../core/theme.js';
@@ -172,7 +172,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderMeta() {
     $('meta-left').textContent = scope === 'all' ? 'Best score ever' : 'Best score this week';
-    $('meta-right').textContent = scope === 'all' ? '' : `Resets in ${formatTime(msUntilReset())}`;
+    $('meta-right').textContent = scope === 'all' ? '' : `Resets in ${formatTime(msUntilReset('w'))}`;
   }
 
   function renderChrome() {

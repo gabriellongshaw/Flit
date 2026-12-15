@@ -1,7 +1,7 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import { GAME } from '../assets/js/game/config.js';
 import { DEFAULT_EQUIPPED, DEFAULT_OWNED, findItem, kindOf } from '../assets/js/core/cosmetics.js';
-import { weekKey } from '../assets/js/core/week.js';
+import { weekKey } from '../assets/js/core/quests.js';
 import { cleanPrivacy, defaultPrivacy } from '../assets/js/core/privacy.js';
 import { allQuests, applyRun, cleanQuests, freshQuests, isClaimed, markClaimed, progressOf } from '../assets/js/core/quests.js';
 import { USERNAME, cleanDisplayName, createSocial, pickPhoto, profileFixups, validPhoto } from '../server/social.js';
