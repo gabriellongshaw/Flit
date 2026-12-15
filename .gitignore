@@ -41,6 +41,7 @@ node_modules/
 /assets/js/core/motion.js
 /assets/js/core/privacy.js
 /assets/js/core/pwa.js
+/assets/js/core/quests.js
 /assets/js/core/scrolltabs.js
 /assets/js/core/shell.js
 /assets/js/core/theme.js
@@ -75,5 +76,6 @@ node_modules/
 /tests/announcements.test.mjs
 /tests/fakedb.mjs
 /tests/people.test.mjs
+/tests/quests.test.mjs
 /tests/release.test.mjs
 # <<< platform files <<<
