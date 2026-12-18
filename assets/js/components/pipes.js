@@ -5,22 +5,27 @@ export const CAP_WIDTH = 74;
 const CAP_HEIGHT = 24;
 const CAP_OVERHANG = (CAP_WIDTH - PIPE_WIDTH) / 2;
 export const GAP = 150;
+const MIN_GAP = 112;
+const GAP_SHRINK = 1.1;
 const MARGIN = 48;
 const SPACING_TIME = 1.5;
+const MIN_SPACING_TIME = 1.32;
+const SPACING_SHRINK = 0.006;
 const FIRST_OFFSET = 160;
 const SPAWN_OFFSET = 40;
 const TOP = -60;
 
 export class Pipe {
-  constructor(x, gapY) {
+  constructor(x, gapY, gap = GAP) {
     this.x = x;
     this.gapY = gapY;
+    this.gap = gap;
     this.passed = false;
   }
 
   boxes(ground) {
-    const top = this.gapY - GAP / 2;
-    const bottom = this.gapY + GAP / 2;
+    const top = this.gapY - this.gap / 2;
+    const bottom = this.gapY + this.gap / 2;
     return [
       { x: this.x, y: TOP, w: PIPE_WIDTH, h: top - CAP_HEIGHT - TOP },
       { x: this.x - CAP_OVERHANG, y: top - CAP_HEIGHT, w: CAP_WIDTH, h: CAP_HEIGHT },
@@ -77,23 +82,25 @@ export class Spawner {
     this.count = 0;
   }
 
-  spawn(x, ground) {
-    const low = MARGIN + GAP / 2;
-    const high = ground - MARGIN - GAP / 2;
-    const reach = 60 + Math.min(this.count, 20) * 6;
+  spawn(x, ground, score = 0) {
+    const gap = Math.max(MIN_GAP, GAP - Math.max(0, score) * GAP_SHRINK);
+    const low = MARGIN + gap / 2;
+    const high = ground - MARGIN - gap / 2;
+    const reach = 60 + Math.min(this.count, 30) * 7;
     const from = this.lastY === null ? (low + high) / 2 : this.lastY;
     const y = clamp(from + rand(-reach, reach), low, Math.max(low, high));
     this.lastY = y;
     this.count++;
-    this.pipes.push(new Pipe(x, y));
+    this.pipes.push(new Pipe(x, y, gap));
   }
 
-  update(dt, speed, viewW, ground) {
+  update(dt, speed, viewW, ground, score = 0) {
+    const spacing = Math.max(MIN_SPACING_TIME, SPACING_TIME - Math.max(0, score) * SPACING_SHRINK);
     for (const pipe of this.pipes) pipe.x -= speed * dt;
     while (this.pipes.length && this.pipes[0].x + CAP_WIDTH < -10) this.pipes.shift();
     const last = this.pipes[this.pipes.length - 1];
-    if (!last) this.spawn(viewW + FIRST_OFFSET, ground);
-    else if (last.x <= viewW + SPAWN_OFFSET - speed * SPACING_TIME) this.spawn(viewW + SPAWN_OFFSET, ground);
+    if (!last) this.spawn(viewW + FIRST_OFFSET, ground, score);
+    else if (last.x <= viewW + SPAWN_OFFSET - speed * spacing) this.spawn(viewW + SPAWN_OFFSET, ground, score);
   }
 
   draw(ctx, palette, ground) {

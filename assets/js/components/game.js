@@ -11,8 +11,8 @@ import { audio } from '../core/audio.js';
 
 const STEP = 1 / 120;
 const BASE_SPEED = 150;
-const SPEED_PER_POINT = 2.5;
-const MAX_BOOST = 40;
+const SPEED_PER_POINT = 3;
+const MAX_BOOST = 50;
 const IDLE_SPEED = 110;
 
 const touches = (box, x, y, r) => {
@@ -178,7 +178,7 @@ export class Game {
     this.speed = BASE_SPEED + Math.min(this.score, MAX_BOOST) * SPEED_PER_POINT;
     this.world.update(h, this.speed);
     bird.step(h);
-    this.spawner.update(h, this.speed, this.viewW, this.groundY);
+    this.spawner.update(h, this.speed, this.viewW, this.groundY, this.score);
 
     if (bird.y - BIRD_RADIUS < 0) {
       bird.y = BIRD_RADIUS;
