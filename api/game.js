@@ -305,4 +305,4 @@ export function createApi({ db, verify, secret, now = () => Date.now(), adminEma
   return createDispatcher({ actions, anonActions: ANON_ACTIONS, verify, adminEmail, releaseSecret, releases: { publishRelease, removeReleases } });
 }
 
-export default createHandler({ origins: [...CLOUD.origins, ...(GAME.origins || [])], createApi });i });
+export default createHandler({ origins: [...CLOUD.origins, ...(GAME.origins || [])], createApi });

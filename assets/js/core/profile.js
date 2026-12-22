@@ -482,17 +482,4 @@ export const profile = {
   async fetchBoard(scope) {
     return call('getBoard', { scope });
   }
-};d;
-    const out = await call(action, data);
-    if (out.profile && state.uid === uid) applyServer(out.profile);
-    return out;
-  },
-
-  update(action, data) {
-    return this.api(action, data);
-  },
-
-  async fetchBoard(scope) {
-    return call('getBoard', { scope });
-  }
 };

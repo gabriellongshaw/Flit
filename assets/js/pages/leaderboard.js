@@ -238,12 +238,4 @@ document.addEventListener('DOMContentLoaded', () => {
     lastKey = `${profile.ready}:${profile.state.uid}:${profile.state.anon}:${profile.state.best}`;
     load(false);
   }
-});  });
-
-  renderChrome();
-  skeleton();
-  if (profile.ready) {
-    lastKey = `${profile.ready}:${profile.state.uid}:${profile.state.anon}:${profile.state.best}`;
-    load(false);
-  }
 });
