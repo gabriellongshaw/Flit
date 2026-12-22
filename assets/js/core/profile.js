@@ -463,16 +463,6 @@ export const profile = {
     return true;
   },
 
-  setPublicBoard(on) {
-    if (!cloudReady || !state.uid || state.anon) return;
-    state = { ...state, publicBoard: !!on };
-    persist();
-    emit();
-    call('setPublicBoard', { on: !!on })
-      .then(out => applyServer(out.profile))
-      .catch(() => refresh());
-  },
-
   async api(action, data) {
     if (!cloudReady || !state.uid) {
       const err = new Error('signed-out');
@@ -480,6 +470,19 @@ export const profile = {
       throw err;
     }
     const uid = state.uid;
+    const out = await call(action, data);
+    if (out.profile && state.uid === uid) applyServer(out.profile);
+    return out;
+  },
+
+  update(action, data) {
+    return this.api(action, data);
+  },
+
+  async fetchBoard(scope) {
+    return call('getBoard', { scope });
+  }
+};d;
     const out = await call(action, data);
     if (out.profile && state.uid === uid) applyServer(out.profile);
     return out;

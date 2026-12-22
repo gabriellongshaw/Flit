@@ -1,6 +1,6 @@
 import { profile } from '../core/profile.js';
 import { msUntilReset } from '../core/quests.js';
-import { mountAccount, signInFlow } from '../components/account.js';
+import { mountAccount, signInFlow, openAccount } from '../components/account.js';
 import { mountSound } from '../components/sound.js';
 import { detectTouch } from '../core/theme.js';
 import { initGraphics } from '../core/graphics.js';
@@ -180,7 +180,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setCoins($('wallet'), profile.state.coins);
     setShown($('note'), profile.ready && profile.session.status === 'out');
     setShown(visibility, signedIn);
-    visibility.textContent = profile.state.publicBoard ? 'Hide me from the leaderboard' : 'Show me on the leaderboard';
+    visibility.textContent = 'Leaderboard privacy';
     renderMeta();
   }
 
@@ -201,9 +201,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   visibility.addEventListener('click', () => {
     visibility.blur();
-    profile.setPublicBoard(!profile.state.publicBoard);
-    Object.keys(cache).forEach(k => delete cache[k]);
-    setTimeout(() => load(true), 900);
+    openAccount();
   });
 
   $('note-signin').addEventListener('click', () => signInFlow());
@@ -233,6 +231,14 @@ document.addEventListener('DOMContentLoaded', () => {
     el.addEventListener('touchend', remove, { passive: true });
     el.addEventListener('touchcancel', remove, { passive: true });
   });
+
+  renderChrome();
+  skeleton();
+  if (profile.ready) {
+    lastKey = `${profile.ready}:${profile.state.uid}:${profile.state.anon}:${profile.state.best}`;
+    load(false);
+  }
+});  });
 
   renderChrome();
   skeleton();

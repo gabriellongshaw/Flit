@@ -267,7 +267,7 @@ export function createApi({ db, verify, secret, now = () => Date.now(), adminEma
       const on = !!body.on;
       const profile = await db.runTransaction(async tx => {
         const current = await load(tx, user.uid);
-        tx.update(profileRef(user.uid), { publicBoard: on, updatedAt: FieldValue.serverTimestamp() });
+        people.write(tx, user.uid, { publicBoard: on, updatedAt: FieldValue.serverTimestamp() });
         return { ...current, publicBoard: on };
       });
       if (on) await publish(user, profile);
@@ -305,4 +305,4 @@ export function createApi({ db, verify, secret, now = () => Date.now(), adminEma
   return createDispatcher({ actions, anonActions: ANON_ACTIONS, verify, adminEmail, releaseSecret, releases: { publishRelease, removeReleases } });
 }
 
-export default createHandler({ origins: [...CLOUD.origins, ...(GAME.origins || [])], createApi });
+export default createHandler({ origins: [...CLOUD.origins, ...(GAME.origins || [])], createApi });i });
