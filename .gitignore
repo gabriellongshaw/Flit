@@ -25,6 +25,7 @@ node_modules/
 /assets/js/components/avatar.js
 /assets/js/components/blur-setting.js
 /assets/js/components/controls-ui.js
+/assets/js/components/footer-contrast.js
 /assets/js/components/gift.js
 /assets/js/components/listtools.js
 /assets/js/components/particles.js
