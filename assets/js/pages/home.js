@@ -11,6 +11,7 @@ import { clamp } from '../core/utils.js';
 import { paletteFor } from '../core/cosmetics.js';
 import { profile } from '../core/profile.js';
 import { mountAccount } from '../components/account.js';
+import { mountGameMenu } from '../components/game-menu.js';
 import { currentLook } from '../components/look.js';
 import { initGamepadNav } from '../core/controls.js';
 
@@ -22,6 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initAudio(1);
   profile.init();
   mountAccount(document.getElementById('account'), './');
+  mountGameMenu(document.querySelector('.home-nav'));
   mountSound(document.querySelector('.home-tools'), { first: true });
   mountVersion(document.querySelector('.credits-container'), { href: 'announcements/', inline: true });
 
