@@ -5,6 +5,7 @@ import { cleanPrivacy, defaultPrivacy } from './privacy.js';
 import { DEFAULT_EQUIPPED, DEFAULT_OWNED, findItem, kindOf } from './cosmetics.js';
 import { allQuests, applyRun, cleanQuests, freshQuests, isClaimed, progressOf, readyCount, rollQuests } from './quests.js';
 import { weekKey } from './quests.js';
+import { coinsFor } from '../game/quests.js';
 import { getBest, saveBest } from './storage.js';
 
 const PHOTO_MODES = ['google', 'custom', 'none'];
@@ -412,7 +413,7 @@ export const profile = {
     const mine = state.weekBest.week === week ? state.weekBest.score : 0;
     state = {
       ...state,
-      coins: state.coins + score,
+      coins: state.coins + coinsFor(score),
       runs: state.runs + 1,
       best: Math.max(state.best, score),
       weekBest: { week, score: Math.max(mine, score) },

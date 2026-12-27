@@ -4,7 +4,9 @@ export const CAP = 10000000;
 
 export const DAILY_COUNT = 4;
 export const WEEKLY_COUNT = 3;
-export const DAILY_REWARDS = [10, 20, 35, 55];
+export const coinsFor = score => score * 2;
+
+export const DAILY_REWARDS = [25, 45, 75, 110];
 
 export const DAILY_POOL = [
   { key: 'coins', stat: 'coins', text: n => `Pass ${n} pillars`, tiers: [15, 30, 55, 85] },
