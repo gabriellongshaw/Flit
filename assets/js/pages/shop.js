@@ -10,7 +10,7 @@ import { readPalette, onThemeChange, detectTouch, isDark } from '../core/theme.j
 import { initGraphics } from '../core/graphics.js';
 import { initPageFadeIn, navigateTo } from '../core/transition.js';
 import { initAudio, audio } from '../core/audio.js';
-import { bump } from '../core/motion.js';
+import { bump, setShown } from '../core/motion.js';
 import { mountVersion } from '../components/version.js';
 import { initGamepadNav } from '../core/controls.js';
 import { scrollTabs } from '../core/scrolltabs.js';
@@ -18,9 +18,8 @@ import { scrollTabs } from '../core/scrolltabs.js';
 const $ = id => document.getElementById(id);
 
 const ITEMS = { skin: SKINS, hat: HATS, pillar: PILLARS, world: WORLDS };
-const KIND_LABEL = { skin: 'Colour', hat: 'Hat', pillar: 'Pillar', world: 'World' };
 const PREVIEW_W = 320;
-const PREVIEW_H = 170;
+const PREVIEW_H = 210;
 
 document.addEventListener('DOMContentLoaded', () => {
   detectTouch();
@@ -103,6 +102,9 @@ document.addEventListener('DOMContentLoaded', () => {
   let pctx = null;
   let pw = PREVIEW_W;
   const world = new World(lookOf().world);
+  world.bindSky(mode => {
+    preview.parentElement.dataset.sky = mode;
+  });
   world.setDark(isDark());
   let time = 0;
   let last = performance.now();
@@ -123,7 +125,7 @@ document.addEventListener('DOMContentLoaded', () => {
       world.update(dt, 60);
       world.draw(pctx);
       const palette = paletteFor(base, look, time);
-      pipe.x = pw * 0.7;
+      pipe.x = pw * 0.58;
       pipe.gapY = 145;
       pctx.save();
       pctx.beginPath();
@@ -195,17 +197,15 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
     const item = findItem(sel[kind]);
-    $('item-name').textContent = item.name;
-    $('item-kind').textContent = KIND_LABEL[kind];
+    $('item-name').textContent = kind === 'world' ? findItem(sel.skin).name : item.name;
+    $('item-world').textContent = findItem(sel.world).name;
     const btn = $('action-btn');
     const has = owned.includes(item.id);
-    btn.classList.remove('equipped');
     if (!profile.ready) {
       btn.textContent = has ? 'Equip' : `Buy · ${item.price}`;
       btn.disabled = true;
     } else if (equipped[kind] === item.id) {
       btn.textContent = 'Equipped';
-      btn.classList.add('equipped');
       btn.disabled = true;
     } else if (has) {
       btn.textContent = 'Equip';
@@ -222,10 +222,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const note = $('note');
     let text = '';
     if (status === 'loading') text = '';
-    else if (!profile.ready) text = 'Could not reach the shop. Check your connection.';
+    else if (!profile.ready && !profile.session.syncing && (profile.session.error || status === 'unavailable')) text = 'Could not reach the shop. Check your connection.';
     else if (status === 'out') text = 'Playing as a guest. Sign in to keep your coins on any device.';
-    note.classList.toggle('hidden', !text);
-    $('note-text').textContent = text;
+    setShown(note, !!text);
+    if (text) $('note-text').textContent = text;
     $('note-signin').classList.toggle('hidden', !(profile.ready && status === 'out'));
     renderState();
   }

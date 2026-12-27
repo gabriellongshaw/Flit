@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="../assets/css/components/buttons.css">
   <link rel="stylesheet" href="../assets/css/components/hud.css">
   <link rel="stylesheet" href="../assets/css/components/account.css">
+  <link rel="stylesheet" href="../assets/css/components/shop-preview.css">
   <link rel="stylesheet" href="../assets/css/components/shop.css">
   <link rel="stylesheet" href="../assets/css/responsive.css">
 </head>
@@ -34,12 +35,10 @@
       <div class="shop-inner">
         <h1 class="shop-title">Shop</h1>
         <p class="shop-note hidden" id="note"><span id="note-text"></span><button class="tertiary-button" id="note-signin">Sign in</button></p>
-        <div class="preview-card">
+        <div class="shop-preview">
           <canvas class="preview-canvas" id="preview" aria-label="Preview"></canvas>
-          <div class="preview-row">
-            <div class="preview-info"><span class="preview-name" id="item-name"></span><span class="preview-kind" id="item-kind"></span></div>
-            <button class="button" id="action-btn"></button>
-          </div>
+          <span class="preview-name" id="item-name"></span>
+          <span class="preview-world" id="item-world"></span>
         </div>
         <div class="tabs" id="tabs" role="tablist">
           <span class="tab-pill" aria-hidden="true"></span>
@@ -61,6 +60,9 @@
         <div class="coin-pill"><span class="coin-dot"></span><span id="wallet">0</span></div>
         <div class="account" id="account"></div>
       </div>
+    </div>
+    <div class="shop-action">
+      <button class="button" id="action-btn"></button>
     </div>
   </div>
   <script type="module" src="../assets/js/pages/shop.js"></script>
