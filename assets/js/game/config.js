@@ -8,7 +8,7 @@ export const GAME = {
   manifestDescription: 'A simple one-tap flapping game. Earn coins, shop for birds, hats and worlds, and climb the leaderboard.',
   keywords: 'Flit, flapping game, one tap game, bird game, web game, browser game, Gabriel Longshaw',
   tagline: "Tap. Flap. Don't stop.",
-  siteUrl: 'https://www.gabriellongshaw.co.uk/projects/Flit/',
+  siteUrl: 'https://www.gabriellongshaw.co.uk/projects/flit/',
   preview: { width: 1200, height: 630, alt: 'Flit: a bird flying over a city skyline with a Play button' },
   orientation: null,
 
@@ -27,7 +27,7 @@ export const GAME = {
 
   csp: { play: null },
 
-  release: { repo: 'gabriellongshaw/Flit', tagPrefix: 'v' },
+  release: { repo: 'gabriellongshaw/flit', tagPrefix: 'v' },
 
   copy: {
     players: 'players',
